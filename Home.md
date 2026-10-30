@@ -1,3 +1,3 @@
 Welcome to the EasyGaussianSplatting wiki!
 
-- [Parameter sweep results and configurations](Parameter-Sweep)
+- [Benchmark - Parameter Sweep](Benchmark---Parameter-Sweep)
