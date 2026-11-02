@@ -10,7 +10,7 @@ The local workspace is `data/wixi_chongansi`. Six DJI panorama videos with match
 
 ## All reported Wixi training tests
 
-The table includes every test row in [PR #47](https://github.com/MapMindAI/EasyGaussianSplatting/pull/47) and two later run-14 variants reported separately. A dash means the PR gave no metric. The PR labels both final variants “15”; they are distinguished as 15a and 15b here. Higher PSNR and SSIM are better; lower LPIPS is better.
+The table includes every test row in [PR #47](https://github.com/MapMindAI/EasyGaussianSplatting/pull/47) and two later run-14 variants reported separately. A dash means the PR gave no metric. The PR labels both final variants “15”; this page numbers them 15 and 16, followed by the new tests as 17 and 18. Higher PSNR and SSIM are better; lower LPIPS is better.
 
 | Run | Configuration or change | PSNR ↑ | SSIM ↑ | LPIPS ↓ | Reported result |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -29,16 +29,16 @@ The table includes every test row in [PR #47](https://github.com/MapMindAI/EasyG
 | 12 | Run 10 with `pose_opt: false` | 24.253 | 0.8337 | 0.241 | Slightly better visual detail. |
 | 13 | Run 12 with `floater_reg_weight: 0.005` | 24.258 | 0.8364 | 0.236 | Improved all three metrics over run 12. |
 | 14 | Run 13 with a 10M Gaussian cap | 24.293 | 0.8394 | 0.230 | Reference for the two later weight-only tests. |
-| 15a | Run 14 with `floater_reg_weight: 0.003`, `means_lr: 0.00002`, `opacities_lr: 0.01` | 24.186 | 0.8313 | 0.232 | Some details looked finer; other details and aggregate metrics worsened. |
-| 15b | Run 14 with `means_lr: 0.00002`, `opacities_lr: 0.01` | 24.163 | 0.8309 | 0.233 | Below run 14 on all three metrics. |
-| **14 + 0.003** | Run 14 with only `floater_reg_weight: 0.003` | **24.378** | **0.8407** | 0.228 | Best reported PSNR and SSIM; improves all three metrics over run 14. |
-| **14 + 0.001** | Run 14 with only `floater_reg_weight: 0.001` | 24.276 | 0.8402 | **0.227** | Best reported LPIPS; PSNR is slightly below run 14. |
+| 15 | Run 14 with `floater_reg_weight: 0.003`, `means_lr: 0.00002`, `opacities_lr: 0.01` | 24.186 | 0.8313 | 0.232 | Some details looked finer; other details and aggregate metrics worsened. |
+| 16 | Run 14 with `means_lr: 0.00002`, `opacities_lr: 0.01` | 24.163 | 0.8309 | 0.233 | Below run 14 on all three metrics. |
+| **17** | Run 14 with only `floater_reg_weight: 0.003` | **24.378** | **0.8407** | 0.228 | Best reported PSNR and SSIM; improves all three metrics over run 14. |
+| **18** | Run 14 with only `floater_reg_weight: 0.001` | 24.276 | 0.8402 | **0.227** | Best reported LPIPS; PSNR is slightly below run 14. |
 
 ### Metric comparison
 
 ![PSNR, SSIM, and LPIPS for Wixi tests with reported metrics](images/wixi-chongansi-metrics.png)
 
-*Each dot is a reported test; points are not connected because runs 1–9 have no published metrics. Green dots are the two later weight-only tests; gold stars mark the best value per metric. The 0.003 weight leads PSNR and SSIM, while 0.001 leads LPIPS. Runs 15a and 15b changed learning rates as well and scored below run 14.*
+*Each dot is a reported test; points are not connected because runs 1–9 have no published metrics. Green dots are runs 17 and 18; gold stars mark the best value per metric. Run 17 leads PSNR and SSIM, while run 18 leads LPIPS. Runs 15 and 16 changed learning rates as well and scored below run 14.*
 
 The saved PLY measurements in [PR #47's opacity analysis](https://github.com/MapMindAI/EasyGaussianSplatting/pull/47#issuecomment-6513580030) show that 6.6% of run 10's 8M Gaussians had effective opacity below 0.005, versus 3.5% in run 11. Run 11 changed MCMC `min_opacity`, which **relocates** low-opacity Gaussians; `prune_opa` is a `DefaultStrategy` setting and does not control MCMC relocation. The opacity distribution alone does not establish better render quality.
 
@@ -58,6 +58,6 @@ The repository's [drone training configuration](https://github.com/MapMindAI/Eas
 
 1. Repeat the 0.003 and 0.001 weight tests with more random seeds and per-view metrics. Their small score differences may vary across runs or scene regions.
 2. Test weights of 0.002 and 0.004 with the other run-14 settings fixed, and inspect the same close-up and downward views for holes. The earlier 4M run with weight 0.001 had holes, but that result does not establish the geometry of the new 10M run.
-3. Lower `means_lr` and `opacities_lr` one at a time from the 0.003-weight result. Runs 15a and 15b changed both rates together and did not isolate their effects.
+3. Lower `means_lr` and `opacities_lr` one at a time from run 17. Runs 15 and 16 changed both rates together and did not isolate their effects.
 4. Compare 8M, 10M, and 12M caps with the same remaining settings, recording training time, peak memory, relocation counts, and final point-cloud validity.
 5. On the problematic 6M run from PR #45, inspect relocation counts and test `compute_relocation` for non-finite outputs on the server GPU. Compare a rendered checkpoint with the exported PLY to separate training failure from export failure.
