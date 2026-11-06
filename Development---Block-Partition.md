@@ -30,7 +30,7 @@ Metrics:
 ```bash
 docker run --rm -v "$PWD":/workspace -w /workspace ghcr.io/mapmindai/gaussiansplatting:latest \
   bash -lc 'python3 -m mapping.block_partition <workspace>/sparse/0 <workspace>/block_partition \
-    --method tree --max-images 2000'
+    --method tree --max-images 4000'
 ```
 
 ## Dataset: `data/wuxi_chongansi_complete`
@@ -80,6 +80,8 @@ Each row below is one method. Columns: points coloured by owning block; frames c
 | 750 | 36 | 953 / 466 / 74 | 2.08 |
 | 500 | 49 | 718 / 286 / 59 | 1.74 |
 
+![Tree partition with at most 4,000 images per block: 4 blocks (chosen)](images/wuxi-chongansi-tree-max-4000-images.png)
+
 ![Tree partition with at most 2,000 images per block: 14 blocks](images/wuxi-chongansi-tree-max-2000-images.png)
 
 At 2,000 the temple-center blocks (block_05, block_12) train from every orbit, which is what the geometric coverage is for. Below 2,000 the limit is no longer met: the center blocks hit the 2,000-point floor on leaf size while every orbit still sees them, and edge blocks shrink to a few dozen images.
@@ -88,4 +90,5 @@ At 2,000 the temple-center blocks (block_05, block_12) train from every orbit, w
 
 * Covisibility groups frames by viewpoint, not by place, so graph blocks interleave spatially and cost the most images. Tree is the working choice.
 * Images, not frames, are the assignment unit for 360° captures, and coverage must be geometric.
-* On this capture, blocks bottom out at about 1,000–2,000 training images; a smaller limit only splits the densely viewed center into slivers. The block count for 6M Gaussians per block still needs a training check: train one center block at two limits and compare detail.
+* On this capture, blocks bottom out at about 1,000–2,000 training images; a smaller limit only splits the densely viewed center into slivers.
+* **Chosen for now:** `--max-images 4000`, 4 blocks of 3,019–3,840 training images, each trained with 6M Gaussians.
