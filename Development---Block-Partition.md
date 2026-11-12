@@ -92,3 +92,5 @@ At 2,000 the temple-center blocks (block_05, block_12) train from every orbit, w
 * Images, not frames, are the assignment unit for 360° captures, and coverage must be geometric.
 * On this capture, blocks bottom out at about 1,000–2,000 training images; a smaller limit only splits the densely viewed center into slivers.
 * **Chosen for now:** `--max-images 4000`, 4 blocks of 3,019–3,840 training images, each trained with 6M Gaussians.
+
+Training runs on this partition: [Block Training Tests](Development---Block-Training-Tests).
