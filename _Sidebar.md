@@ -4,6 +4,7 @@
 
 - [Parameter Sweep](Benchmark---Parameter-Sweep)
 - [Wixi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
+- [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
 
 **Development**
 

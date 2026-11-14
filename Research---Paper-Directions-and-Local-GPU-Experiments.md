@@ -8,6 +8,8 @@ Prioritize two linked objectives: train Gaussian splats on this PC's GPU, and re
 
 Local hardware: NVIDIA GeForce GTX 1650 Ti, 4,096 MiB VRAM. Verify actual peak memory and runtime on this GPU; fitting a model on a larger GPU under an artificial allocation limit does not establish usable laptop performance.
 
+First results: [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti). Pruning/recovery completed locally; the 306k and 180k variants are approximately 2.94x and 5x smaller than the source PLY.
+
 ## Existing foundation
 
 The repository provides consumer 360-degree video capture, cube-map rig reconstruction, learned matching, global SfM, gravity/GPS alignment, segmentation, optional DA3 depth supervision, block training, Gaussian export, and TSDF meshing.
