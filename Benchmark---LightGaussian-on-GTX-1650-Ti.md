@@ -10,7 +10,7 @@ Local pruning and recovery pilot, 2026-11-14. Follows the [research directions a
 - Source SHA-256: `a56b54cc362fc7dba482c25ffae75d7a74d36606239fb451fe872d0ed6fa6ce8`.
 - [LightGaussian](https://github.com/VITA-Group/LightGaussian) revision: `6676b983e77baadd909effc56a6aaadafa964dcc`; rasterizer revision: `240618bbc5fb21c270a0c5babb292615011a2f15`.
 
-This is a pilot using LightGaussian's scoring, renderer, and optimizer, not a full reproduction of its paper. SH distillation and VecTree quantization have not been tested.
+This is a pilot using LightGaussian's scoring, renderer, and optimizer, not a full reproduction of its paper. A short SH distillation adaptation is included below; VecTree quantization has not been tested.
 
 ## Protocol
 
@@ -58,19 +58,39 @@ Use the local JSON files for full precision. Reference metrics isolate compressi
 
 These are PyTorch allocator measurements, not total GPU usage: driver/context memory and CPU RAM are excluded. Timings exclude setup, model loading, scoring, and evaluation. All runs completed on the actual 4 GB GPU; this demonstrates recovery of this existing scene, not large-scene training from scratch.
 
+## SH degree 2 appearance distillation
+
+Keep the 306k pruned primitives and reduce SH degree from 3 to 2. The ordinary PLY shrinks from 72.22 MB to **46.51 MB**, approximately **4.57x smaller** than the original 212.40 MB model.
+
+First truncate the degree-3 coefficients, then freeze geometry and opacity and train only appearance against the original 900k teacher's renders. Use 500 steps at 500 x 500, the same training-frame exclusion, L1/SSIM weight 0.5, and learning rates 0.0025 for the DC coefficients and 0.000125 for the remaining SH coefficients. No synthetic pseudo-views are used; this is an adaptation rather than the complete LightGaussian distillation recipe.
+
+Evaluation uses the same 24 views at 1000 x 1000:
+
+| Variant | MB | RGB PSNR up | RGB SSIM up | RGB LPIPS down | Reference SSIM up | Reference LPIPS down |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SH2 truncation | 46.51 | 15.8869 | 0.5585 | 0.6207 | 0.98841 | 0.02891 |
+| SH2 + appearance distillation | 46.51 | 15.8834 | 0.5587 | 0.6208 | 0.99080 | 0.02219 |
+
+Reference columns compare with the original Gaussian render. Distillation improves preservation of that appearance over truncation, while reducing directional appearance capacity can change behaviour from other viewing directions. Photograph scores alone do not reveal that change.
+
+The distillation pass took 32.6 s, with 700.6 MiB peak allocated and 1,520 MiB peak reserved by PyTorch, including the resident teacher, metric network, and allocator cache. These are measurements of this process, not a minimum memory requirement.
+
 ## Interpretation
 
 - A 2.94x smaller PLY nearly preserves the original appearance on these views: PSNR against photographs changes by -0.0095 dB before recovery.
 - A 5x smaller PLY remains usable for this pilot but loses more detail: -0.2021 dB PSNR, lower SSIM, and higher LPIPS before recovery.
 - Recovery improves compressed and uncompressed models. Compare like-for-like recovery: keeping 34% loses 0.0406 dB against the recovered full model; keeping 20% loses 0.1665 dB and more perceptual detail.
 - The source has substantial measured redundancy and existing blur. Repeat on a stronger source model, more views, and the larger drone scene before generalizing.
+- Reducing appearance capacity on the 306k model gives a different trade-off from removing more geometry: the 46.51 MB SH2 model preserves reference SSIM/LPIPS better than the 42.48 MB degree-3 model with only 180k primitives on these views.
 - These results support further Gaussian compression experiments. They do not establish a fundamental Gaussian representation limit or a reason to switch representation yet.
 
 ## Compatibility and artifacts
 
 LightGaussian needed two source compatibility fixes for the newer toolchain: add `<cfloat>` in `simple-knn/simple_knn.cu` and `<cstdint>` in the rasterizer's `rasterizer_impl.h`. Its extensions were compiled for compute capability 7.5.
 
-The repository Docker installer builds gsplat for 8.0, 8.6, 8.9, and 9.0, omitting this GPU. The shipped native renderer failed during the cross-renderer check; a local 7.5 rebuild is being validated separately. The results above use the working LightGaussian renderer and must not be conflated with the original trainer's antialiased rendering.
+The repository Docker installer builds gsplat for 8.0, 8.6, 8.9, and 9.0, omitting this GPU. The shipped native renderer failed during the cross-renderer check; a local 7.5 rebuild is being validated separately. The results above use the working LightGaussian renderer; comparisons across renderers or antialiasing modes require separate validation.
+
+The native build continues in the isolated container, limited to 18 GiB of host RAM and two compilation workers. `finish_native.py` waits for a successful build, then runs a native forward/backward/Adam smoke check and evaluates the saved PLYs in classic and antialiased modes. `native_status.json` records progress or failure; `native_evaluation/summary.json` receives successful measurements. The local report is regenerated after successful checks. These pending checks are not included in the completed LightGaussian results above.
 
 Artifacts remain local under `/home/yeliu/Development/gaussian-compression-experiments/`:
 
@@ -78,6 +98,7 @@ Artifacts remain local under `/home/yeliu/Development/gaussian-compression-exper
 - `insta360_lightgaussian_pilot/`: source manifest, importance scores, 500-pixel metrics, and pruned/recovered PLYs.
 - `insta360_recovery_control/`: unpruned recovery control.
 - `insta360_full_resolution/`: original-resolution per-view metrics and matched images.
+- `insta360_sh2_distillation/`: truncated and distilled SH2 PLYs, protocol, and full-resolution metrics.
 - `run_lightgaussian.py`, `evaluate_models.py`, `make_report.py`: experiment scripts.
 - `hardware.txt`, `packages.txt`, `lightgaussian_compatibility.patch`, and build/run logs.
 
@@ -86,6 +107,6 @@ The isolated container is `easygs-lightgaussian-1650ti`; `/workspace` is the rep
 ## Next experiments
 
 1. Finish the native gsplat cross-renderer check; separate import/rendering changes from compression.
-2. Test SH distillation and attribute quantization independently of pruning.
+2. Extend SH distillation to more views and test attribute quantization independently of pruning.
 3. Test a stronger source model and more camera trajectories; distinguish the source quality ceiling from compression damage.
 4. Extend the workflow to the large drone model within 4 GB, measuring context, gradients, optimizer, rasterization, and evaluation memory.

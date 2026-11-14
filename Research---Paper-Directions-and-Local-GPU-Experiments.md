@@ -8,7 +8,7 @@ Prioritize two linked objectives: train Gaussian splats on this PC's GPU, and re
 
 Local hardware: NVIDIA GeForce GTX 1650 Ti, 4,096 MiB VRAM. Verify actual peak memory and runtime on this GPU; fitting a model on a larger GPU under an artificial allocation limit does not establish usable laptop performance.
 
-First results: [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti). Pruning/recovery completed locally; the 306k and 180k variants are approximately 2.94x and 5x smaller than the source PLY.
+First results: [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti). Pruning/recovery completed locally; the 306k and 180k variants are approximately 2.94x and 5x smaller than the source PLY. SH degree 2 appearance distillation gives a 46.51 MB ordinary PLY, approximately 4.57x smaller, with reference SSIM 0.99080 on the evaluated views.
 
 ## Existing foundation
 
