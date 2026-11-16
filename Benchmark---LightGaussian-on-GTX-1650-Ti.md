@@ -15,9 +15,11 @@ Global significance estimates how extensively a Gaussian participates in renderi
 For Gaussian `j`, the paper defines:
 
 $$
-S_j = \left(\sum_{v,p} I_{j,v,p}\right)\,o_j\,\gamma_j,
-\qquad
-\gamma_j = \left[\operatorname{clip}\left(\frac{V_j}{V_{\mathrm{ref}}},0,1\right)\right]^\beta.
+S_j = \left(\sum_{v,p} I_{j,v,p}\right) \cdot o_j \cdot \gamma_j
+$$
+
+$$
+\gamma_j = \left[\min\left(1,\max\left(0,\frac{V_j}{V_{\mathrm{ref}}}\right)\right)\right]^\beta
 $$
 
 Here `v` indexes training views, `p` indexes pixels, `I` indicates a Gaussian/ray hit, `o` is learned opacity after sigmoid, `V` is proportional to the product of the three positive Gaussian scales, and `V_ref` is a reference volume for normalization. The constant ellipsoid-volume factor cancels in the ratio. The paper uses `β = 0.1`. See [§3.2 and implementation details](https://arxiv.org/html/2311.17245v4#S3.SS2).
