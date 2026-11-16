@@ -2,6 +2,38 @@
 
 Local pruning and recovery pilot, 2026-11-14. Follows the [research directions and experiment plan](Research---Paper-Directions-and-Local-GPU-Experiments).
 
+## How LightGaussian compresses a model
+
+LightGaussian starts with a trained 3D Gaussian Splatting model. Each Gaussian stores position, scale, rotation, opacity, and spherical harmonics (SH) coefficients for view-dependent color. Compression proceeds through **pruning and recovery → SH distillation → VecTree attribute compression**. It retains the Gaussian representation throughout. See the authors' [method overview](https://lightgaussian.github.io/#method-overview).
+
+### 1. Prune Gaussians, then recover appearance
+
+Render the training cameras and accumulate each Gaussian's contribution across pixels and views. Combine this with opacity and an adjusted volume factor to estimate global significance; remove the lowest-ranked Gaussians. This considers scene coverage rather than opacity alone. Fine-tune the surviving Gaussians against the original training photographs, without further densification, so they compensate for the removed primitives. Fewer Gaussians reduce storage and rendering work. See [paper §3.2](https://arxiv.org/html/2311.17245v4#S3.SS2).
+
+Our pilot estimates significance from 120 sampled views and tests retaining 50%, 34%, and 20%, followed by separate 500-step recovery runs. These sampling and recovery budgets are local experiment settings.
+
+### 2. Reduce color coefficients through SH distillation
+
+Lower the SH degree and train the smaller student to match renders from a frozen, higher-degree teacher. The original method adds synthetic camera positions near training views to supervise appearance between captured viewpoints. Distillation helps recover view-dependent effects lost by simply truncating coefficients. See [paper §3.3](https://arxiv.org/html/2311.17245v4#S3.SS3).
+
+In the implementation's degree convention, each Gaussian has `3 × (degree + 1)²` color coefficients: degree 3 uses 48 floats; degree 2 uses 27. Geometry and opacity do not shrink just by lowering SH degree. See the [upstream attribute layout](https://github.com/VITA-Group/LightGaussian/blob/6676b983e77baadd909effc56a6aaadafa964dcc/vectree/vectree.py).
+
+Our SH2 branch starts from the **306k pruned model before RGB recovery**, freezes geometry and opacity, and fits only appearance to the original 900k teacher for 500 steps. It uses no synthetic pseudo-views. Its 46.51 MB result is therefore a separate branch from the 72.22 MB RGB-recovered model below.
+
+### 3. Encode attributes with VecTree
+
+VecTree applies vector quantization to less-significant Gaussians' SH vectors: store a shared codebook and a small index per vector. More-significant SH vectors, scale, rotation, and opacity use float16; the paper describes lossless octree coding for positions. See [paper §3.4](https://arxiv.org/html/2311.17245v4#S3.SS4).
+
+The checked-out [quantization script](https://github.com/VITA-Group/LightGaussian/blob/6676b983e77baadd909effc56a6aaadafa964dcc/vectree/vectree.py) packages codebooks, packed indices, masks, reduced-precision attributes, and positions in compressed NumPy files; it does not invoke the paper's octree position codec. Its encoded package and decoded float32 PLY have different sizes. **Neither VecTree encoding nor octree compression has been tested in this pilot.**
+
+| Stage | What becomes smaller | Local coverage |
+| --- | --- | --- |
+| Pruning and recovery | Number of Gaussians | Completed at three retention ratios |
+| SH distillation | Color coefficients per Gaussian | Short degree-3 → degree-2 adaptation |
+| VecTree | Storage needed to encode remaining attributes | Untested |
+
+Pruning and SH reduction shrink our ordinary PLY files. Encoded package size and peak training VRAM require separate measurements: compression of an existing model does not establish that training it from scratch fits in 4 GB.
+
 ## Hardware and source
 
 - GPU: NVIDIA GeForce GTX 1650 Ti, 4,096 MiB VRAM, compute capability 7.5.
