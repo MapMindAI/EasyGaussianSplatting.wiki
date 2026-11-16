@@ -34,6 +34,39 @@ The checked-out [quantization script](https://github.com/VITA-Group/LightGaussia
 
 Pruning and SH reduction shrink our ordinary PLY files. Encoded package size and peak training VRAM require separate measurements: compression of an existing model does not establish that training it from scratch fits in 4 GB.
 
+## Relevance to our MCMC training and research direction
+
+The target is fewer Gaussian primitives and lower training memory while preserving appearance. VecTree is outside this experiment direction: it includes lossy attribute quantization, but does not reduce primitive count, and its encoded file size does not establish training VRAM savings. The method description above records it for completeness.
+
+### SH degree is already configurable
+
+The repository exposes `sh_degree` in [JobParameters defaults](https://github.com/MapMindAI/EasyGaussianSplatting/blob/master/gsplat_server/config/gsplat_train_defaults.proto.txt). Training directly at degree 2 is an essential baseline. LightGaussian adds teacher supervision and pseudo-views after reducing degree; selecting a lower degree alone is existing functionality, not a new contribution.
+
+### MCMC relocation does not shrink the population
+
+LightGaussian pruning and the original densify/prune rules both manage the Gaussian population, but use different criteria and schedules. LightGaussian ranks global significance across views and deletes weak contributors before recovery. This can be applied after MCMC training without requiring the original split/clone strategy. See [LightGaussian §3.2](https://arxiv.org/html/2311.17245v4#S3.SS2).
+
+| Mechanism | Treatment of weak Gaussians | Population change |
+| --- | --- | --- |
+| MCMC relocation | Move low-opacity Gaussians to locations sampled from live Gaussians; adjust opacity and scale | None |
+| MCMC growth | Add Gaussians while below `cap_max` | Increases |
+| LightGaussian pruning | Delete Gaussians with low global significance | Decreases |
+
+In the checked-out [MCMC implementation](https://github.com/nerfstudio-project/gsplat/blob/512d366b67073d77ca099ede742683c165dfc23b/gsplat/strategy/mcmc.py), growth computes `target = min(cap_max, int(1.05 * current_count))` and adds `max(0, target - current_count)`. **Lowering `cap_max` on an existing 900k model does not shrink it.** Raising `min_opacity` triggers more relocation rather than deletion; `prune_opa` belongs to DefaultStrategy.
+
+MCMC allocates its available population through opacity-based relocation and optimization. It does not explicitly seek the smallest population preserving appearance. Global significance pruning therefore tests for redundancy that MCMC may leave; its benefit remains an empirical question.
+
+### Proposed comparison
+
+1. Score the completed MCMC model across training views.
+2. Physically remove low-significance Gaussians, for example 900k → 306k, updating parameter tensors and optimizer state consistently.
+3. Recover against photographs with growth, relocation, and positional noise disabled. Otherwise growth may refill the population. In this implementation, `refine_stop_iter` stops relocation and growth but does not itself stop noise injection; noise has a separate control.
+4. Compare with MCMC trained directly at 306k, holding SH degree, image split, renderer, resolution, and loss settings constant. Include an unpruned recovery control, report optimization budgets, and measure quality, rendering speed, ordinary PLY size, and peak memory across the entire workflow.
+
+**Research question:** does training a larger population and then shrinking it preserve more quality than training directly at the final budget? The current pilot does not answer this comparison. It also does not establish that the larger initial training run fits in 4 GB.
+
+A candidate paper direction is to reduce the budget during MCMC training while preserving quality and keeping the entire run within 4 GB. This requires a defined removal rule and budget schedule, evaluation against fixed-budget MCMC, and a literature review before claiming novelty. Adding existing LightGaussian pruning after MCMC training is a useful baseline, but alone does not establish a new contribution. Any claim that deletion preserves MCMC's theoretical transition properties needs separate justification.
+
 ## Hardware and source
 
 - GPU: NVIDIA GeForce GTX 1650 Ti, 4,096 MiB VRAM, compute capability 7.5.
@@ -139,6 +172,6 @@ The isolated container is `easygs-lightgaussian-1650ti`; `/workspace` is the rep
 ## Next experiments
 
 1. Finish the native gsplat cross-renderer check; separate import/rendering changes from compression.
-2. Extend SH distillation to more views and test attribute quantization independently of pruning.
+2. Compare direct training at SH degree 2 with SH distillation; compare direct small-budget MCMC with pruning and recovery from a larger model. Exclude VecTree from this experiment direction.
 3. Test a stronger source model and more camera trajectories; distinguish the source quality ceiling from compression damage.
 4. Extend the workflow to the large drone model within 4 GB, measuring context, gradients, optimizer, rasterization, and evaluation memory.
