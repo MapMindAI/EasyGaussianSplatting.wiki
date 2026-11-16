@@ -8,9 +8,54 @@ LightGaussian starts with a trained 3D Gaussian Splatting model. Each Gaussian s
 
 ### 1. Prune Gaussians, then recover appearance
 
-Render the training cameras and accumulate each Gaussian's contribution across pixels and views. Combine this with opacity and an adjusted volume factor to estimate global significance; remove the lowest-ranked Gaussians. This considers scene coverage rather than opacity alone. Fine-tune the surviving Gaussians against the original training photographs, without further densification, so they compensate for the removed primitives. Fewer Gaussians reduce storage and rendering work. See [paper §3.2](https://arxiv.org/html/2311.17245v4#S3.SS2).
+Global significance estimates how extensively a Gaussian participates in rendering the selected cameras, weighted by its opacity and volume. Rank Gaussians by this score, delete the lowest-ranked ones, then fine-tune the survivors against training photographs without further densification. Fewer primitives reduce storage and rendering work; recovery adjusts the remaining attributes to compensate for deletion.
 
-Our pilot estimates significance from 120 sampled views and tests retaining 50%, 34%, and 20%, followed by separate 500-step recovery runs. These sampling and recovery budgets are local experiment settings.
+#### Paper definition
+
+For Gaussian `j`, the paper defines:
+
+$$
+S_j = \left(\sum_{v,p} I_{j,v,p}\right)\,o_j\,\gamma_j,
+\qquad
+\gamma_j = \left[\operatorname{clip}\left(\frac{V_j}{V_{\mathrm{ref}}},0,1\right)\right]^\beta.
+$$
+
+Here `v` indexes training views, `p` indexes pixels, `I` indicates a Gaussian/ray hit, `o` is learned opacity after sigmoid, `V` is proportional to the product of the three positive Gaussian scales, and `V_ref` is a reference volume for normalization. The constant ellipsoid-volume factor cancels in the ratio. The paper uses `β = 0.1`. See [§3.2 and implementation details](https://arxiv.org/html/2311.17245v4#S3.SS2).
+
+#### What the upstream rasterizer accumulates
+
+The checked-out [counting kernel](https://github.com/Kevin-2017/compress-diff-gaussian-rasterization/blob/240618bbc5fb21c270a0c5babb292615011a2f15/cuda_rasterizer/forward.cu#L448-L484) processes projected Gaussians in depth order for each pixel. It computes `alpha = min(0.99, opacity × projected_Gaussian_falloff)` and tracks the remaining transmittance `T` through foreground splats. A hit is accepted only after the footprint checks, `alpha >= 1/255`, and the early-termination test `T × (1 - alpha) >= 0.0001` pass. Frustum-culled Gaussians and those behind an already terminated ray receive no hit from that pixel.
+
+For each accepted hit, the intended updates are:
+
+```text
+gaussian_count[j] += 1
+important_score[j] += opacity[j]
+```
+
+Summing `important_score` across cameras therefore intends to give `opacity[j] × accepted_hit_count[j]`. **Do not multiply by opacity again.** Alpha falloff and occlusion affect whether a hit is counted, but the score increment itself is the Gaussian's opacity, not `alpha`, `alpha × T`, RGB color, or a photometric residual. Scoring needs the model and camera parameters; photograph pixels are used later for recovery. [Upstream view accumulation](https://github.com/VITA-Group/LightGaussian/blob/6676b983e77baadd909effc56a6aaadafa964dcc/prune.py#L133-L157).
+
+#### Volume weighting in the code used here
+
+The [upstream volume helper](https://github.com/VITA-Group/LightGaussian/blob/6676b983e77baadd909effc56a6aaadafa964dcc/prune.py#L112-L129) computes:
+
+```python
+volume = scales.prod(dim=1)
+reference = volume.sort(descending=True).values[int(0.9 * len(volume))]
+score = accumulated_important_score * (volume / reference) ** 0.1
+```
+
+This revision does **not** clip the volume ratio as the paper does. Its reference is the element at index `floor(0.9 × N)` in descending order, approximately the 10th percentile in ascending order. For a fixed model with a positive reference, this common denominator rescales all scores equally and cannot change their ranking. With exact hit accumulation, the intended ranking is therefore proportional to `opacity × accepted_hit_count × volume**0.1`.
+
+The exponent makes volume a weak preference: a 1,000-fold volume difference gives approximately a two-fold score factor. As an illustration before the common volume factor, 1,000 accepted hits at opacity 0.1 score 100, while 100 hits at opacity 0.8 score 80. With equal volumes, the lower-opacity Gaussian therefore outranks the higher-opacity one by participating in more pixels or views.
+
+#### Ranking, sampling, and limitations
+
+Our pilot sums scores over 120 sampled training views at 500 × 500, applies the volume helper, sorts descending, and keeps exactly 50%, 34%, or 20% of the 900k primitives: 450k, 306k, or 180k. Separate recovery runs use 500 steps. No per-Gaussian deletion-and-rerender test is performed.
+
+“Global” refers to aggregation over the selected views. Camera coverage, repeated views, resolution, and rasterizer thresholds affect the scores. A zero score on sampled views does not establish invisibility everywhere. This is a rendering-participation heuristic, not a guaranteed measure of the image error caused by deleting a Gaussian; it does not explicitly account for color contrast or joint redundancy between primitives.
+
+**Implementation caveat:** the cited CUDA kernel updates per-Gaussian counters shared by pixel threads with plain `++` and `+=`, without atomic operations or a reduction. Concurrent threads can lose updates, so the pilot uses upstream scores rather than verified exact hit sums. Validate a race-free accumulation and repeat the ranking before using this scoring implementation for publication claims. The benchmark measurements below remain the results of the recorded pilot; no rescoring was performed for this documentation update.
 
 ### 2. Reduce color coefficients through SH distillation
 
