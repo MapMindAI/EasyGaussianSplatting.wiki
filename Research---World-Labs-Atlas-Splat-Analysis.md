@@ -111,7 +111,7 @@ The 360 splat also has 1.8% degenerate Gaussians with a smallest axis under 10�
 
 The 360 splat was trained with the shipped defaults in `gsplat_server/config/gsplat_train_defaults.proto.txt`: MCMC, `cap_max` 2M, `sh_degree` 0, 30,000 iterations, `floater_reg_weight` 0.01, white background. Atlas's training is not visible, so only the 360 side can be explained from code.
 
-1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance. It is not the only cause: the park run with 0.003 still had median opacity 0.03.
+1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance.
 2. **MCMC growth splits opacity.** Training grows from 18.6k SfM points to the 2M cap; each relocated or added copy takes opacity 1 − (1 − o)^(1/n) from its source (`gsplat/relocation.py`), so the budget fills with translucent copies.
 3. **Dead Gaussians are never cleared.** After step 20,000 nothing relocates or prunes them, leaving the 13% under 0.005.
 4. **The white background may need dark ink.** A third of the 360 Gaussians are near-black at every opacity; with a white background, dark surfaces need enough dark Gaussians stacked to hide it. This is a hypothesis, not tested.
