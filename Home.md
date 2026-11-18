@@ -11,3 +11,4 @@ Welcome to the EasyGaussianSplatting wiki!
 - [Paper Survey - Large-Scale 3D Gaussian Splatting](Paper-Survey---Large-Scale-3D-Gaussian-Splatting)
 - [Development - Block Partition](Development---Block-Partition)
 - [Research - Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
+- [Research - World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
