@@ -58,17 +58,32 @@ The gsplat map is metric through the GPS alignment, though that alignment's hori
 
 *Top row: Atlas top-down density with its 14 cameras, gsplat top-down density (2nd–98th percentile) with the 360 rig poses, and height distributions. Bottom row: largest-axis scale, opacity, and anisotropy.*
 
+## File size
+
+The Atlas `.spz` stores 2,000,000 Gaussians in 30.9 MB, about 15 bytes each; `gsplat.ply` stores 236 bytes each (212 MB for 900k).
+
+| Step | Bytes per Gaussian | Size for 2M | Saving |
+| --- | ---: | ---: | ---: |
+| PLY with SH degree 3 (59 float32) | 236 | 472 MB | — |
+| Drop view-dependent color, SH degree 0 (14 float32) | 56 | 112 MB | 4.2 × |
+| Quantize each value to 1–3 bytes | 19 | 38.0 MB | 2.9 × |
+| Gzip | ~15.4 | 30.9 MB | 1.23 × |
+
+The decompressed payload is exactly 16 + 2,000,000 × 19 = 38,000,016 bytes. SPZ stores each attribute as one array over all Gaussians, so similar bytes sit together for gzip; the quantized values are already dense, so gzip only saves 19%.
+
+| Attribute | Bytes | Stored as | Decoded as | Step |
+| --- | ---: | --- | --- | --- |
+| Position | 9 | 3 × 24-bit signed fixed point | value / 2¹² | 0.24 mm in Atlas units (about 0.7 mm real), range ±2048 |
+| Opacity | 1 | uint8 | value / 255 (already sigmoid) | 1/255 |
+| Color | 3 | 3 × uint8 | SH DC = (value / 255 − 0.5) / 0.15 | 8 bits per channel |
+| Scale | 3 | 3 × uint8 | log scale = value / 16 − 10 | 1/16 in log scale, about 6.4% |
+| Rotation | 3 | 3 × uint8 (xyz) | value / 127.5 − 1, w recovered | 8 bits per component |
+
+These steps are small against the 4.9 mm median Gaussian size. Quantization alone would take the 900k `gsplat.ply` from 212 MB to about 17 MB plus its SH coefficients, which SPZ can store at 8 bits up to degree 3; Niantic's open-source [`spz`](https://github.com/nianticlabs/spz) library converts PLY to SPZ.
+
 ## Method
 
-The SPZ file is gzip-compressed: a 16-byte header, then per-attribute arrays for all splats.
-
-| Attribute | Stored as | Decoded as |
-| --- | --- | --- |
-| Position | 3 × 24-bit signed fixed point | value / 2¹² |
-| Opacity | uint8 | value / 255 (already sigmoid) |
-| Color | 3 × uint8 | SH DC = (value / 255 − 0.5) / 0.15 |
-| Scale | 3 × uint8 | log scale = value / 16 − 10 |
-| Rotation | 3 × uint8 (xyz) | value / 127.5 − 1, w recovered |
+SPZ decoding follows the attribute table above, after a 16-byte header.
 
 - The gsplat side reads `gsplat.ply` (sigmoid of the stored opacity, exp of the stored log scale) and camera centers from `sparse/0/images.bin`.
 - Occupancy counts unique voxels at 5, 10, and 25 cm inside the 1st–99th percentile box.
