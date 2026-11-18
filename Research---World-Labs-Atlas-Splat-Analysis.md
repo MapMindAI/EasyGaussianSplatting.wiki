@@ -40,6 +40,7 @@ The reference is `point_cloud_29999.ply`, trained from 618 cube-map faces (103 f
 
 | Measure | Atlas | 360 capture |
 | --- | ---: | ---: |
+| Gaussians | 2,000,000 | 2,000,000 |
 | Inputs | 2 photos + 12 generated views | 618 cube-map faces |
 | Camera spread, room heights | 1.2 × 1.1 | 5.9 × 3.5 |
 | Camera height above floor, room heights | 0.36 | 0.55 |
@@ -63,6 +64,57 @@ The reference is `point_cloud_29999.ply`, trained from 618 cube-map faces (103 f
 ![Top views of both splats and distributions of height, distance to camera, size, opacity, and anisotropy](images/atlas-vs-360-office-statistics.png)
 
 *Top: each splat seen from above, floor to 0.75 room height, colors alpha-composited from the top down, rotated to its own main axes; dots are cameras. Bottom: height profile (360-capture Gaussians outside −0.1 to 1.1 are cut off), distance to the nearest camera, largest-axis size, opacity, and anisotropy.*
+
+## Opacity
+
+The opacity gap is global: the 360 splat sits at median opacity 0.05 at every height and every distance from the cameras, while Atlas sits near 0.86 everywhere.
+
+| Measure | Atlas | 360 capture |
+| --- | ---: | ---: |
+| Opacity under 0.005 (MCMC relocation threshold) | 0% | 13% |
+| Opacity under 0.05 | 0.001% | 49% |
+| Opacity under 0.6 | 0.6% | 97% |
+| Share of total opacity × area from Gaussians at opacity ≥ 0.9 | 50% | 79% |
+| Gaussians at opacity ≥ 0.9 | 34% | 1.1% |
+| Near-black base color, opacity under 0.05 | 0% | 35% |
+| Near-black base color, opacity over 0.5 | 7% | 33% |
+
+- **The 360 image is carried by about 1% of its Gaussians.** The 1.1% at opacity ≥ 0.9 hold 79% of the opacity × area; the rest is a translucent haze.
+- **13% of the 360 Gaussians are dead.** They sit below the 0.005 relocation threshold, and relocation stops at `refine_stop_iter` (20,000 of 30,000 steps), so they stay in the file without contributing.
+- **Atlas has an opacity floor near 0.65.** Only 0.6% of its Gaussians fall below 0.6, which points to a cull or an opaque-favouring objective before export; the export does not show which.
+
+![Opacity: cumulative distribution, by height, by distance to camera, against size, and share of opacity × area](images/atlas-vs-360-office-opacity.png)
+
+*Top: cumulative opacity, and median opacity (band = 25th–75th percentile) by height and by distance to the nearest camera. Bottom: opacity against largest-axis size for each splat, and the share of total opacity × area by opacity bin. 400k Gaussians sampled per splat.*
+
+## Gaussian size
+
+The 360 Gaussians are about 4 × larger than Atlas's relative to the room, and 3 × larger as seen from the nearest camera.
+
+| Measure, median | Atlas | 360 capture |
+| --- | ---: | ---: |
+| Smallest axis, room heights | 0.00068 | 0.0029 |
+| Middle axis, room heights | 0.0020 | 0.0075 |
+| Largest axis, room heights | 0.0037 | 0.014 |
+| Largest axis, 95th percentile, room heights | 0.014 | 0.089 |
+| Largest axis over 0.1 room heights | 0.03% | 4.4% |
+| Largest axis, maximum, room heights | 0.66 | 37 |
+| Largest axis seen from nearest camera | 5.3 mrad (about 4 px in Atlas frames) | 17 mrad (about 9 px in cube faces) |
+
+The 360 splat also has 1.8% degenerate Gaussians with a smallest axis under 10⁻⁵ room heights. Large, translucent Gaussians overlap to form each surface, which renders softer than Atlas's small, opaque ones.
+
+![Smallest, middle, and largest axis distributions and angular size from the nearest camera](images/atlas-vs-360-office-size.png)
+
+*Fraction of Gaussians per bin. Right: largest axis divided by distance to the nearest camera.*
+
+## What causes the gap
+
+The 360 splat was trained with the shipped defaults in `gsplat_server/config/gsplat_train_defaults.proto.txt`: MCMC, `cap_max` 2M, `sh_degree` 0, 30,000 iterations, `floater_reg_weight` 0.01, white background. Atlas's training is not visible, so only the 360 side can be explained from code.
+
+1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance. It is not the only cause: the park run with 0.003 still had median opacity 0.03.
+2. **MCMC growth splits opacity.** Training grows from 18.6k SfM points to the 2M cap; each relocated or added copy takes opacity 1 − (1 − o)^(1/n) from its source (`gsplat/relocation.py`), so the budget fills with translucent copies.
+3. **Dead Gaussians are never cleared.** After step 20,000 nothing relocates or prunes them, leaving the 13% under 0.005.
+4. **The white background may need dark ink.** A third of the 360 Gaussians are near-black at every opacity; with a white background, dark surfaces need enough dark Gaussians stacked to hide it. This is a hypothesis, not tested.
 
 ## File size
 
@@ -99,4 +151,7 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 ## Next steps
 
 - Measure the office's floor-to-ceiling height to turn room heights into metres.
-- Retrain the 360 capture with significance pruning and compare its opacity and size distributions with Atlas again.
+- Retrain the 360 capture with `floater_reg_weight` 0, all else default, and compare opacity and size.
+- Retrain with scheduled significance pruning (`mcmc_prune_steps`) to remove low-contribution Gaussians, then fine-tune.
+- Cull Gaussians under opacity 0.05 from the current splat and measure the PSNR change.
+- Retrain with a black background to test whether the near-black Gaussians are covering the white one.
