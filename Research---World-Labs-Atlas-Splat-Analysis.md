@@ -2,7 +2,7 @@
 
 World Labs Atlas turned 2 office photos into a dense, clean 2M-Gaussian splat, but it is a visual prior, not a reconstruction. Its world is about one third of metric scale, at most 23% of its splats sit in the two real photos' views, and it stores no view-dependent color.
 
-The Atlas scene (an indoor office) and `VID_20260904_155849_009` (an outdoor park, Insta360 capture) are different places, so this page compares splat statistics; the two clouds cannot be overlaid.
+The comparison reference is `VID_20260902_113042_00_006`, an Insta360 walk through the same office. Atlas content is generated, so the page compares splat statistics only, not geometry.
 
 ## The Atlas export
 
@@ -34,33 +34,39 @@ Camera heights of about 1.6 suggest Atlas meant 1 unit = 1 m, but the room came 
 
 ## Splat comparison
 
-| Measure | Atlas (office) | gsplat (park, `VID_20260904_155849_009`) |
-| --- | --- | --- |
-| Inputs | 2 photos + 12 generated views | 2,040 cube-map faces (340 frames × 6), 43k sparse points |
-| Gaussians | 2.0M | 900k |
-| View-dependent color | None (SH degree 0) | SH degree 3 |
-| Extent, 1st–99th percentile | 7 × 1.4 × 7.7 units (about 21 × 4 × 23 m rescaled) | 87 × 106 × 50 m; outliers to 167 km |
-| Opacity, median | 0.86; none under 0.05 | 0.03; 55% under 0.05 |
-| Sum of opacities (rough effective count) | 1.70M | 136k |
-| Largest axis, median | 4.9 mm (about 15 mm rescaled) | 41 mm (55 mm for opacity > 0.5) |
-| Largest ÷ smallest axis, 95th percentile | 66 | 1.9 × 10⁷ |
-| Splats per occupied 10 cm cube | 122 | 2.4 |
-| Distance to nearest camera, median | 1.0 units | 4.2 m |
+Both splats hold 2M Gaussians at SH degree 0. Atlas spends nearly all of them on small, opaque Gaussians inside the room; the 360-capture splat leaves half nearly transparent and 29% outside the floor-to-ceiling band.
 
-- **Atlas is a dense, clean cloud of small splats.** Almost every splat is opaque, small, and close to round, with no sky shell. The MCMC gsplat result carries a long tail of near-invisible and needle-like splats, which the scheduled significance pruning targets.
-- **Most of the Atlas scene is generated.** Ignoring occlusion, at most 23% of its splats fall inside the two real photos' views, while 95% fall inside some generated view. The office extends about 13 units (about 40 m rescaled) past the photographed area.
-- **Atlas has no view-dependent color.** Monitors and the marble backsplash cannot change with viewing angle.
-- **gsplat covers far more space.** The 360 walk is an 18 × 11 m loop; half the splats lie within 10 m of its center, and sky and far buildings spread past 50 m. Atlas cuts off at the room's edges.
+The reference is `point_cloud_29999.ply`, trained from 618 cube-map faces (103 frames × 6) with 18.6k sparse points. Neither cloud is metric, so lengths are in room heights (floor-to-ceiling = 1): 1.338 Atlas units and 5.17 COLMAP units.
 
-The gsplat map is metric through the GPS alignment, though that alignment's horizontal residual is 18 m RMS.
+| Measure | Atlas | 360 capture |
+| --- | ---: | ---: |
+| Inputs | 2 photos + 12 generated views | 618 cube-map faces |
+| Camera spread, room heights | 1.2 × 1.1 | 5.9 × 3.5 |
+| Camera height above floor, room heights | 0.36 | 0.55 |
+| Gaussians between floor and ceiling | 99.9% | 71% |
+| Extent, 1st–99th percentile, room heights | 5.3 × 5.7 × 1.0 | 22 × 22 × 20 |
+| Opacity, median | 0.86 | 0.05 |
+| Opacity under 0.05 | 0% | 49% |
+| Sum of opacities (rough effective count) | 1.70M | 225k |
+| Near-black base color (all channels < 0.03) | 7% | 36% |
+| Base color median, opacity > 0.5 | 0.42 | 0.22 |
+| Largest axis, median, room heights | 0.0037 | 0.014 (0.019 for opacity > 0.5) |
+| Largest ÷ smallest axis, 95th percentile | 66 | 30, with a tail to 10⁸ |
+| Distance to nearest camera, median, room heights | 0.77 | 0.75 |
+| Occupied voxels (2% room height) in the room | 265k | 346k |
 
-![Top-down density of both splats and distributions of height, largest-axis scale, opacity, and anisotropy](images/atlas-vs-gsplat-statistics.png)
+- **Atlas budget goes into the room.** Every Gaussian is opaque, sits between floor and ceiling, and is about 4 × smaller than the 360 capture's relative to the room.
+- **The 360 capture spends much of its budget on clutter.** Half its Gaussians are nearly transparent, 29% lie beyond the walls, windows, or floor, and 36% are near-black; the effective count is 8 × lower than Atlas.
+- **The 360 floor is thin.** Floor Gaussians have median opacity 0.06, so its top view shows desks and walls but little carpet.
+- **Atlas is brighter.** Opaque Atlas Gaussians have median base color 0.42 against 0.22, matching its well-exposed generated views.
 
-*Top row: Atlas top-down density with its 14 cameras, gsplat top-down density (2nd–98th percentile) with the 360 rig poses, and height distributions. Bottom row: largest-axis scale, opacity, and anisotropy.*
+![Top views of both splats and distributions of height, distance to camera, size, opacity, and anisotropy](images/atlas-vs-360-office-statistics.png)
+
+*Top: each splat seen from above, floor to 0.75 room height, colors alpha-composited from the top down, rotated to its own main axes; dots are cameras. Bottom: height profile (360-capture Gaussians outside −0.1 to 1.1 are cut off), distance to the nearest camera, largest-axis size, opacity, and anisotropy.*
 
 ## File size
 
-The Atlas `.spz` stores 2,000,000 Gaussians in 30.9 MB, about 15 bytes each; `gsplat.ply` stores 236 bytes each (212 MB for 900k).
+The Atlas `.spz` stores 2,000,000 Gaussians in 30.9 MB, about 15 bytes each. A gsplat PLY stores 236 bytes each at SH degree 3, and the 360-capture `point_cloud_29999.ply` stores 56 bytes each at SH degree 0 (112 MB).
 
 | Step | Bytes per Gaussian | Size for 2M | Saving |
 | --- | ---: | ---: | ---: |
@@ -79,19 +85,18 @@ The decompressed payload is exactly 16 + 2,000,000 × 19 = 38,000,016 bytes. SPZ
 | Scale | 3 | 3 × uint8 | log scale = value / 16 − 10 | 1/16 in log scale, about 6.4% |
 | Rotation | 3 | 3 × uint8 (xyz) | value / 127.5 − 1, w recovered | 8 bits per component |
 
-These steps are small against the 4.9 mm median Gaussian size. Quantization alone would take the 900k `gsplat.ply` from 212 MB to about 17 MB plus its SH coefficients, which SPZ can store at 8 bits up to degree 3; Niantic's open-source [`spz`](https://github.com/nianticlabs/spz) library converts PLY to SPZ.
+These steps are small against the median Gaussian size of 0.0049 Atlas units. Quantization alone would take `point_cloud_29999.ply` from 112 MB to 38 MB before gzip; higher SH degrees add coefficients, which SPZ can store at 8 bits up to degree 3; Niantic's open-source [`spz`](https://github.com/nianticlabs/spz) library converts PLY to SPZ.
 
 ## Method
 
 SPZ decoding follows the attribute table above, after a 16-byte header.
 
-- The gsplat side reads `gsplat.ply` (sigmoid of the stored opacity, exp of the stored log scale) and camera centers from `sparse/0/images.bin`.
-- Occupancy counts unique voxels at 5, 10, and 25 cm inside the 1st–99th percentile box.
+- The 360 side reads `point_cloud_29999.ply` (sigmoid of the stored opacity, exp of the stored log scale) and camera centers from `sparse/0/images.bin`; its z axis is up after gravity levelling.
+- Floor and ceiling are the lowest and highest dominant peaks of each height histogram near the cameras.
+- Each cloud is rotated to its own principal axes for display only; the clouds are not aligned to each other.
 - The 23% real-photo figure is a frustum test without occlusion, so it is an upper bound.
-- Atlas values are in Atlas units; "rescaled" figures multiply by 3.
 
 ## Next steps
 
-- Run Atlas on 1–2 frames of `VID_20260904_155849_009` (for example the front face of frame 000085).
-- Fit a similarity transform from the Atlas cloud to the COLMAP frame and measure cloud-to-cloud distance.
-- Render both splats from held-out cameras and compare PSNR.
+- Measure the office's floor-to-ceiling height to turn room heights into metres.
+- Retrain the 360 capture with significance pruning and compare its opacity and size distributions with Atlas again.
