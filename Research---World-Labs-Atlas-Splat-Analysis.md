@@ -2,7 +2,7 @@
 
 World Labs Atlas turned 2 office photos into a dense, clean 2M-Gaussian splat, but it is a visual prior, not a reconstruction. Its world is about one third of metric scale, at most 23% of its splats sit in the two real photos' views, and it stores no view-dependent color.
 
-The comparison reference is `VID_20260902_113042_00_006`, an Insta360 walk through the same office. Atlas content is generated, so the page compares splat statistics only, not geometry.
+The comparison reference is `VID_20260902_113042_00_006`, an Insta360 walk through the same office, as two splats: one trained with gsplat and one predicted in a single pass by Depth Anything 3 (DA3) giant. Atlas content is generated, so the page compares splat statistics only, not geometry.
 
 ## The Atlas export
 
@@ -34,74 +34,81 @@ Camera heights of about 1.6 suggest Atlas meant 1 unit = 1 m, but the room came 
 
 ## Splat comparison
 
-Both splats hold 2M Gaussians at SH degree 0. Atlas spends nearly all of them on small, opaque Gaussians inside the room; the 360-capture splat leaves half nearly transparent and 29% outside the floor-to-ceiling band.
+Atlas spends nearly all of its 2M Gaussians on small, opaque Gaussians inside the room. The gsplat splat ("360 capture") leaves half nearly transparent and 29% outside the floor-to-ceiling band. The DA3 splat is 31M faint, flat discs, one per input pixel.
 
-The reference is `point_cloud_29999.ply`, trained from 618 cube-map faces (103 frames × 6) with 18.6k sparse points. Neither cloud is metric, so lengths are in room heights (floor-to-ceiling = 1): 1.338 Atlas units and 5.17 COLMAP units.
+- **360 capture**: `point_cloud_29999.ply`, trained with gsplat from 618 cube-map faces (103 frames × 6) and 18.6k sparse points.
+- **DA3 giant**: `da3_gs_output/gs_ply/0000.ply`, predicted without training by the DA3NESTED-GIANT-LARGE Gaussian head. Its inputs were 156 of the 618 faces (every 4th frame, all 6 faces) at 504 × 504, posed with the COLMAP cameras. It kept 79% of the 39.6M per-pixel Gaussians after border and depth pruning. Its `NOTES.md` gives the transform from DA3's normalized frame back to COLMAP.
 
-| Measure | Atlas | 360 capture |
-| --- | ---: | ---: |
-| Gaussians | 2,000,000 | 2,000,000 |
-| Inputs | 2 photos + 12 generated views | 618 cube-map faces |
-| Camera spread, room heights | 1.2 × 1.1 | 5.9 × 3.5 |
-| Camera height above floor, room heights | 0.36 | 0.55 |
-| Gaussians between floor and ceiling | 99.9% | 71% |
-| Extent, 1st–99th percentile, room heights | 5.3 × 5.7 × 1.0 | 22 × 22 × 20 |
-| Opacity, median | 0.86 | 0.05 |
-| Opacity under 0.05 | 0% | 49% |
-| Sum of opacities (rough effective count) | 1.70M | 225k |
-| Near-black base color (all channels < 0.03) | 7% | 36% |
-| Base color median, opacity > 0.5 | 0.42 | 0.22 |
-| Largest axis, median, room heights | 0.0037 | 0.014 (0.019 for opacity > 0.5) |
-| Largest ÷ smallest axis, 95th percentile | 66 | 30, with a tail to 10⁸ |
-| Distance to nearest camera, median, room heights | 0.77 | 0.75 |
-| Occupied voxels (2% room height) in the room | 265k | 346k |
+No cloud is metric, so lengths are in room heights (floor-to-ceiling = 1): 1.338 Atlas units, 5.17 COLMAP units for gsplat and 5.47 for DA3. In the COLMAP frame, the DA3 floor sits 6% lower than the gsplat floor. That fits DA3 matching only the overall scale of the COLMAP poses, so each cloud is scaled by its own floor and ceiling.
+
+| Measure | Atlas | 360 capture | DA3 giant |
+| --- | ---: | ---: | ---: |
+| Gaussians | 2,000,000 | 2,000,000 | 31,363,552 |
+| File size | 30.9 MB (SPZ) | 112 MB (PLY) | 2.13 GB (PLY) |
+| Inputs | 2 photos + 12 generated views | 618 cube-map faces | 156 cube-map faces at 504 × 504 |
+| Camera spread, room heights | 1.2 × 1.1 | 5.9 × 3.5 | 6.0 × 3.3 |
+| Camera height above floor, room heights | 0.36 | 0.55 | 0.55 |
+| Gaussians between floor and ceiling | 99.9% | 71% | 55% |
+| Extent, 1st–99th percentile, room heights | 5.3 × 5.7 × 1.0 | 22 × 22 × 20 | 23 × 12 × 21 |
+| Opacity, median | 0.86 | 0.05 | 0.025 |
+| Opacity under 0.05 | 0% | 49% | 72% |
+| Sum of opacities (rough effective count) | 1.70M | 225k | 1.52M |
+| Near-black base color (all channels < 0.03) | 7% | 36% | 2.3% |
+| Base color median, opacity > 0.5 | 0.42 | 0.22 | 0.26 |
+| Largest axis, median, room heights | 0.0037 | 0.014 (0.019 for opacity > 0.5) | 0.012 (0.0023 for opacity > 0.5) |
+| Largest ÷ smallest axis, 95th percentile | 66 | 30, with a tail to 10⁸ | 2.6 × 10⁶ |
+| Distance to nearest camera, median, room heights | 0.77 | 0.75 | 0.81 |
+| Occupied voxels (2% room height) in the room | 265k | 346k | 1.95M |
 
 - **Atlas budget goes into the room.** Every Gaussian is opaque, sits between floor and ceiling, and is about 4 × smaller than the 360 capture's relative to the room.
 - **The 360 capture spends much of its budget on clutter.** Half its Gaussians are nearly transparent, 29% lie beyond the walls, windows, or floor, and 36% are near-black; the effective count is 8 × lower than Atlas.
 - **The 360 floor is thin.** Floor Gaussians have median opacity 0.06, so its top view shows desks and walls but little carpet.
 - **Atlas is brighter.** Opaque Atlas Gaussians have median base color 0.42 against 0.22, matching its well-exposed generated views.
+- **DA3 gives the cleanest 360 floor plan.** Its top view shows carpet, desks and walls across the whole walk, because 31M Gaussians at one per pixel stack up enough opacity even at a median of 0.025. Depth errors spread the rest: 45% of its Gaussians lie outside the floor-to-ceiling band, and its floor and ceiling peaks are smeared by about ±0.05 room heights.
 
 ![Top views of both splats and distributions of height, distance to camera, size, opacity, and anisotropy](images/atlas-vs-360-office-statistics.png)
 
-*Top: each splat seen from above, floor to 0.75 room height, colors alpha-composited from the top down, rotated to its own main axes; dots are cameras. Bottom: height profile (360-capture Gaussians outside −0.1 to 1.1 are cut off), distance to the nearest camera, largest-axis size, opacity, and anisotropy.*
+*Top: each splat seen from above, floor to 0.75 room height, colors alpha-composited from the top down, rotated to its own main axes; dots are cameras (for DA3, its 156 input faces). Bottom: height profile (Gaussians outside −0.1 to 1.1 are cut off), distance to the nearest camera, largest-axis size, opacity, and anisotropy.*
 
 ## Opacity
 
-The opacity gap is global: the 360 splat sits at median opacity 0.05 at every height and every distance from the cameras, while Atlas sits near 0.86 everywhere.
+The opacity gap is global: the gsplat splat sits at median opacity 0.05 and DA3 at 0.025 at every height and every distance from the cameras, while Atlas sits near 0.86 everywhere.
 
-| Measure | Atlas | 360 capture |
-| --- | ---: | ---: |
-| Opacity under 0.005 (MCMC relocation threshold) | 0% | 13% |
-| Opacity under 0.05 | 0.001% | 49% |
-| Opacity under 0.6 | 0.6% | 97% |
-| Share of total opacity × area from Gaussians at opacity ≥ 0.9 | 50% | 79% |
-| Gaussians at opacity ≥ 0.9 | 34% | 1.1% |
-| Near-black base color, opacity under 0.05 | 0% | 35% |
-| Near-black base color, opacity over 0.5 | 7% | 33% |
+| Measure | Atlas | 360 capture | DA3 giant |
+| --- | ---: | ---: | ---: |
+| Opacity under 0.005 (MCMC relocation threshold) | 0% | 13% | 17% |
+| Opacity under 0.05 | 0.001% | 49% | 72% |
+| Opacity under 0.6 | 0.6% | 97% | 99.8% |
+| Share of total opacity × area from Gaussians at opacity ≥ 0.9 | 50% | 79% | 57% |
+| Gaussians at opacity ≥ 0.9 | 34% | 1.1% | 0.05% |
+| Near-black base color, opacity under 0.05 | 0% | 35% | 2.0% |
+| Near-black base color, opacity over 0.5 | 7% | 33% | 2.1% |
 
 - **The 360 image is carried by about 1% of its Gaussians.** The 1.1% at opacity ≥ 0.9 hold 79% of the opacity × area; the rest is a translucent haze.
 - **13% of the 360 Gaussians are dead.** They sit below the 0.005 relocation threshold, and relocation stops at `refine_stop_iter` (20,000 of 30,000 steps), so they stay in the file without contributing.
+- **DA3's few opaque Gaussians are sheets.** The 0.05% at opacity ≥ 0.9 have a median largest axis of 3.8 room heights and hold 57% of its opacity × area. They are likely stretched pixels at depth edges, not surfaces.
+- **DA3's opacity regime is not stable.** Per its `NOTES.md`, rerunning the same call in a fresh process gave median opacity 0.48 and median scale 4.8 × 10⁻⁴, against 0.025 and 5.7 × 10⁻⁹ in this file. Its numbers describe this file, not DA3 in general.
 - **Atlas has an opacity floor near 0.65.** Only 0.6% of its Gaussians fall below 0.6, which points to a cull or an opaque-favouring objective before export; the export does not show which.
 
 ![Opacity: cumulative distribution, by height, by distance to camera, against size, and share of opacity × area](images/atlas-vs-360-office-opacity.png)
 
-*Top: cumulative opacity, and median opacity (band = 25th–75th percentile) by height and by distance to the nearest camera. Bottom: opacity against largest-axis size for each splat, and the share of total opacity × area by opacity bin. 400k Gaussians sampled per splat.*
+*Top: cumulative opacity, median opacity (band = 25th–75th percentile) by height and by distance to the nearest camera, and the share of total opacity × area by opacity bin. Bottom: opacity against largest-axis size for each splat. 400k Gaussians sampled per splat.*
 
 ## Gaussian size
 
-The 360 Gaussians are about 4 × larger than Atlas's relative to the room, and 3 × larger as seen from the nearest camera.
+The 360 Gaussians are about 4 × larger than Atlas's relative to the room, and 3 × larger as seen from the nearest camera. DA3 Gaussians are flat discs (surfels) of about the same footprint as gsplat's, with a smallest axis near zero.
 
-| Measure, median | Atlas | 360 capture |
-| --- | ---: | ---: |
-| Smallest axis, room heights | 0.00068 | 0.0029 |
-| Middle axis, room heights | 0.0020 | 0.0075 |
-| Largest axis, room heights | 0.0037 | 0.014 |
-| Largest axis, 95th percentile, room heights | 0.014 | 0.089 |
-| Largest axis over 0.1 room heights | 0.03% | 4.4% |
-| Largest axis, maximum, room heights | 0.66 | 37 |
-| Largest axis seen from nearest camera | 5.3 mrad (about 4 px in Atlas frames) | 17 mrad (about 9 px in cube faces) |
+| Measure, median | Atlas | 360 capture | DA3 giant |
+| --- | ---: | ---: | ---: |
+| Smallest axis, room heights | 0.00068 | 0.0029 | 1.3 × 10⁻⁸ |
+| Middle axis, room heights | 0.0020 | 0.0075 | 0.0040 |
+| Largest axis, room heights | 0.0037 | 0.014 | 0.012 |
+| Largest axis, 95th percentile, room heights | 0.014 | 0.089 | 0.061 |
+| Largest axis over 0.1 room heights | 0.03% | 4.4% | 2.1% |
+| Largest axis, maximum, room heights | 0.66 | 37 | 22 |
+| Largest axis seen from nearest camera | 5.3 mrad (about 4 px in Atlas frames) | 17 mrad (about 9 px in cube faces) | 16 mrad (about 8 px in cube faces) |
 
-The 360 splat also has 1.8% degenerate Gaussians with a smallest axis under 10⁻⁵ room heights. Large, translucent Gaussians overlap to form each surface, which renders softer than Atlas's small, opaque ones.
+The 360 splat also has 1.8% degenerate Gaussians with a smallest axis under 10⁻⁵ room heights; for DA3 it is 94%, by design of its per-pixel discs. Large, translucent Gaussians overlap to form each surface, which renders softer than Atlas's small, opaque ones.
 
 ![Smallest, middle, and largest axis distributions and angular size from the nearest camera](images/atlas-vs-360-office-size.png)
 
@@ -114,7 +121,9 @@ The 360 splat was trained with the shipped defaults in `gsplat_server/config/gsp
 1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance.
 2. **MCMC growth splits opacity.** Training grows from 18.6k SfM points to the 2M cap; each relocated or added copy takes opacity 1 − (1 − o)^(1/n) from its source (`gsplat/relocation.py`), so the budget fills with translucent copies.
 3. **Dead Gaussians are never cleared.** After step 20,000 nothing relocates or prunes them, leaving the 13% under 0.005.
-4. **The white background may need dark ink.** A third of the 360 Gaussians are near-black at every opacity; with a white background, dark surfaces need enough dark Gaussians stacked to hide it. This is a hypothesis, not tested.
+4. **The white background may need dark ink.** A third of the 360 Gaussians are near-black at every opacity; with a white background, dark surfaces need enough dark Gaussians stacked to hide it. This is a hypothesis, not tested. DA3, which never sees a background, has only 2% near-black Gaussians on the same images, which fits but does not prove it.
+
+DA3 shows low opacity without any of these: it has no regularizer, no MCMC and no training. Its per-pixel layout spreads each surface over many overlapping views, so each Gaussian needs little opacity. Low opacity alone therefore does not explain the gsplat gap; what Atlas adds is fewer, opaque Gaussians placed only on surfaces.
 
 ## File size
 
@@ -145,6 +154,7 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 
 - The 360 side reads `point_cloud_29999.ply` (sigmoid of the stored opacity, exp of the stored log scale) and camera centers from `sparse/0/images.bin`; its z axis is up after gravity levelling.
 - Floor and ceiling are the lowest and highest dominant peaks of each height histogram near the cameras.
+- The DA3 PLY is moved into the COLMAP frame with `x_colmap = s · R0ᵀ · x_ply + c0` from its `NOTES.md` (s = 12.218, first view `front/000044.jpg`), and its log scales gain log s. Its floor (−3.00) is the dominant peak near the cameras; its ceiling (2.47) is a plane fit to the ceiling peaks.
 - Each cloud is rotated to its own principal axes for display only; the clouds are not aligned to each other.
 - The 23% real-photo figure is a frustum test without occlusion, so it is an upper bound.
 
@@ -155,3 +165,4 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 - Retrain with scheduled significance pruning (`mcmc_prune_steps`) to remove low-contribution Gaussians, then fine-tune.
 - Cull Gaussians under opacity 0.05 from the current splat and measure the PSNR change.
 - Retrain with a black background to test whether the near-black Gaussians are covering the white one.
+- Rerun the DA3 export with fixed seeds and TF32 off to see which opacity regime is typical, and try it as the gsplat initialization in place of the 18.6k sparse points.
