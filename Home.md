@@ -10,7 +10,7 @@ Welcome to the EasyGaussianSplatting wiki!
 
 - [Paper Survey - Large-Scale 3D Gaussian Splatting](Paper-Survey---Large-Scale-3D-Gaussian-Splatting)
 - [Development - Block Partition](Development---Block-Partition)
+- [Development - MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization)
 - [Research - Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
 - [Research - World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
 - [Research - View Synthesis on the Atlas Scene: LVSM, SEVA and Difix](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
-- [Research - MCMC Opacity and Scale Regularization](Research---MCMC-Opacity-and-Scale-Regularization)

@@ -149,7 +149,7 @@ The scenes differ, so these numbers compare how each method spends its Gaussians
 
 The 360 splat was trained with the shipped defaults in `gsplat_server/config/gsplat_train_defaults.proto.txt`: MCMC, `cap_max` 2M, `sh_degree` 0, 30,000 iterations, `floater_reg_weight` 0.01, white background. Atlas's training is not visible, so only the 360 side can be explained from code.
 
-1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance. Confirmed: with the opacity weight at 0, median opacity rises to 0.96, opaque Gaussians shrink 4× to near Atlas's size, and PSNR gains 1.7 dB (see [MCMC Opacity and Scale Regularization](Research---MCMC-Opacity-and-Scale-Regularization)).
+1. **The opacity regularizer pulls every Gaussian down.** `floater_reg_weight` sets gsplat's `opacity_reg` to 0.01 on the mean sigmoid opacity, the same push everywhere, which matches the flat opacity across height and distance. Confirmed: with the opacity weight at 0, median opacity rises to 0.96, opaque Gaussians shrink 4× to near Atlas's size, and PSNR gains 1.7 dB (see [MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization)).
 2. **MCMC growth splits opacity.** Training grows from 18.6k SfM points to the 2M cap; each relocated or added copy takes opacity 1 − (1 − o)^(1/n) from its source (`gsplat/relocation.py`), so the budget fills with translucent copies.
 3. **Dead Gaussians are never cleared.** After step 20,000 nothing relocates or prunes them, leaving the 13% under 0.005.
 4. **The white background may need dark ink.** A third of the 360 Gaussians are near-black at every opacity; with a white background, dark surfaces need enough dark Gaussians stacked to hide it. This is a hypothesis, not tested. DA3, which never sees a background, has only 2% near-black Gaussians on the same images, which fits but does not prove it.
@@ -192,7 +192,7 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 ## Next steps
 
 - Measure the office's floor-to-ceiling height to turn room heights into metres.
-- ~~Retrain the 360 capture with the opacity weight at 0.~~ Done: see [MCMC Opacity and Scale Regularization](Research---MCMC-Opacity-and-Scale-Regularization).
+- ~~Retrain the 360 capture with the opacity weight at 0.~~ Done: see [MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization).
 - Retrain with scheduled significance pruning (`mcmc_prune_steps`) to remove low-contribution Gaussians, then fine-tune.
 - Cull Gaussians under opacity 0.05 from the current splat and measure the PSNR change.
 - Retrain with a black background to test whether the near-black Gaussians are covering the white one.

@@ -1,4 +1,4 @@
-# Research - MCMC Opacity and Scale Regularization on the Office Capture
+# Development - MCMC Opacity and Scale Regularization on the Office Capture
 
 The [Atlas analysis](Research---World-Labs-Atlas-Splat-Analysis) found that our 360 splat of the office uses wide, mostly transparent Gaussians, while Atlas uses small, opaque ones. The suspected cause was gsplat's opacity regularizer, so [PR #55](https://github.com/MapMindAI/EasyGaussianSplatting/pull/55) split `floater_reg_weight` into `opacity_reg_weight` and `scale_reg_weight`, and added `stop_regularization_after_refinement`. This page tests both changes.
 
