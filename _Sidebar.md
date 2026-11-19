@@ -17,3 +17,4 @@
 - [Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
 - [World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
 - [View Synthesis on the Atlas Scene: LVSM, SEVA and Difix](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
+- [MCMC Opacity and Scale Regularization](Research---MCMC-Opacity-and-Scale-Regularization)
