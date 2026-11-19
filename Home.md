@@ -12,4 +12,4 @@ Welcome to the EasyGaussianSplatting wiki!
 - [Development - Block Partition](Development---Block-Partition)
 - [Research - Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
 - [Research - World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
-- [Research - LVSM View Synthesis on the Atlas Scene](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
+- [Research - View Synthesis on the Atlas Scene: LVSM, SEVA and Difix](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)

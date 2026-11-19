@@ -1,21 +1,25 @@
-# Research - LVSM View Synthesis on the Atlas Scene
+# Research - View Synthesis on the Atlas Scene: LVSM, SEVA and Difix
 
-LVSM cannot fill the gaps between the 14 Atlas views. Its renders score 13.6–15.0 dB PSNR with visible ghosting, against 19.7 dB for the Atlas splat. The Atlas views are 15–121° apart, far wider than the small-baseline video pairs LVSM was trained on.
+None of the tested models fills the gaps between the 14 Atlas views better than the Atlas splat itself. Stable Virtual Camera (SEVA) gives sharp, consistent frames but drifts off the requested camera; LVSM gives blurred, ghosted frames; Difix only lightly cleans the splat renders. The Atlas views are 15–121° apart, far wider than the small-baseline pairs these models are trained on.
 
 The scene is the World Labs Atlas export analysed in [World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis).
 
 ## Setup
 
-Both renderers got the same 52 poses: 4 views between each pair of consecutive frames, with translation interpolated linearly, rotation slerped, and intrinsics interpolated linearly.
+Every method got the same 52 poses: 4 views between each pair of consecutive frames, with translation interpolated linearly, rotation slerped, and intrinsics interpolated linearly.
 
-| Renderer | Output | Inputs |
-| --- | --- | --- |
-| Atlas splat, gsplat 1.6.0 (`classic` rasterization, near plane 0.05) | 960 × 720 | `01-splats-1.spz`, 2,000,000 Gaussians |
-| LVSM, official decoder-only checkpoint (`coast01/LVSM`), bf16 | 256 × 256 crop of the central 51° | The two bracketing views per gap |
+| Method | Role | Output | Settings |
+| --- | --- | --- | --- |
+| Atlas splat, gsplat 1.6.0 | Renderer | 960 × 720 | `01-splats-1.spz`, 2,000,000 Gaussians; `classic` rasterization, near plane 0.05 |
+| SEVA v1.1 (`stabilityai/stable-virtual-camera`) | Generative synthesizer | 576 × 576 crop | Command-line defaults: 50 steps, guidance 2.0, 21-frame padded trajectory, camera scale 2.0 |
+| LVSM decoder-only (`coast01/LVSM`) | Regression synthesizer | 256 × 256 crop | Two bracketing views per gap, bf16 |
+| Difix (`nvidia/difix_ref`) | Post-processor on the splat renders | 960 × 720 | SD-Turbo based, one step, timestep 199; the nearer bracketing view as reference |
 
-No PyPI reader opened the `.spz`, so a custom decoder read it. Re-rendering the 14 views through it gives 19.8 dB full-frame and matches visually.
-
-Camera convention: `rub` camera-to-world rotation with x right, y up, z back, and `xyzw` quaternions. Reprojection between views 12 and 13 using depth gives a mean absolute RGB error of 14.9 under this convention and 68–87 under every alternative.
+- **SEVA and LVSM crop the 4:3 frame to a square**, so they cover only the central 51° × 51°; the splat and Difix cover the full frame.
+- **Difix cannot create a view**, only clean one, so it is scored as a change to the splat.
+- **The SEVA VAE was moved.** `stabilityai/stable-diffusion-2-1-base` is gone from Hugging Face, so the loader uses the `SfinOe/stable-diffusion-v2-1` mirror.
+- **The splat file needed its own reader.** No PyPI reader opened the `.spz`. Re-rendering the 14 views through the custom decoder gives 19.8 dB full-frame and matches visually.
+- **Camera convention**: `rub` camera-to-world rotation (x right, y up, z back) and `xyzw` quaternions. Reprojection between views 12 and 13 using depth gives a mean absolute RGB error of 14.9 under this convention and 68–87 under every alternative.
 
 ## Baselines between views
 
@@ -35,49 +39,72 @@ Translations are in Atlas units, about one third of metric (see [Scale](Research
 
 ## Quality
 
-Leave-one-out PSNR on the central 256 × 256 crop:
+Leave-one-out PSNR: each view is rendered from its two nearest neighbours and compared with the view itself. The gain/offset column first fits a per-channel gain and offset, which removes global colour shifts.
 
-| Renderer | Mean PSNR |
-| --- | ---: |
-| Atlas splat, on views it was fitted to | 19.70 dB |
-| LVSM, from the 2 nearest views | 14.96 dB |
-| LVSM, from all 13 other views | 13.61 dB |
+| Method | Crop | PSNR | After gain/offset fit |
+| --- | --- | ---: | ---: |
+| Atlas splat, on views it was fitted to | 256 × 256 | 19.70 dB | — |
+| LVSM | 256 × 256 | 14.97 dB | 15.63 dB |
+| SEVA | 576 × 576 | 12.92 dB | 14.60 dB |
 
-- **LVSM works only on the duplicate pose.** Per view it ranges from 10.7 to 27.5 dB. Only views 5 and 6, whose nearest neighbour is the same pose, reach 27 dB; the rest sit at 11–15 dB with ghosting.
-- **More context does not help.** LVSM is a two-view model, so passing all 13 other views scores lower than the 2 nearest.
-- **The splat holds up between views.** Surfaces thin out or smear only where no view covers them.
-- **The 4.7 dB gap is an upper bound.** The splat is scored on views it was fitted to and LVSM on views it never saw. A held-out splat score would be lower, so the true gap is smaller.
-- **The ground truth is mostly generated.** Only views 01 and 02 are real photos; Atlas generated views 03–14. The PSNR measures agreement with Atlas's own images, not with the office.
+- **The splat score is an upper bound.** It is scored on views it was fitted to, the synthesizers on views they never saw, so its true held-out lead is smaller.
+- **The ground truth is mostly generated.** Only views 01 and 02 are real photos; Atlas generated views 03–14. PSNR here measures agreement with Atlas's own images, not with the office.
+- **Both synthesizers work only on the duplicate pose.** SEVA ranges from 9.5 to 24.6 dB per view and LVSM from 10.7 to 27.5 dB; only views 5 and 6, whose nearest neighbour is the same pose, pass 20 dB.
+- **PSNR hides the visual difference.** SEVA's frames are sharp and consistent from frame to frame, and it invents detail; LVSM's are smeared, because it averages the possible answers.
+- **SEVA misses the requested camera.** Its frames match the splat at the same poses at only 14.6 dB: it drifts a few degrees and changes the framing. The splat is the only method that renders the poses exactly.
 
-![Atlas splat renders (top) and LVSM renders (bottom) at the same five interpolated poses](images/lvsm-vs-atlas-splat.jpg)
+![Atlas splat (top), SEVA (middle) and LVSM (bottom) at the same four interpolated poses](images/atlas-splat-vs-seva-vs-lvsm.jpg)
 
-*Views 40% of the way between frames 01–02, 03–04, 06–07, 09–10 and 12–13. Top: the Atlas splat at 960 × 720, downscaled. Bottom: LVSM's 256 × 256 crop.*
+*Views between frames 02–03, 07–08, 11–12 and 13–14. Top: Atlas splat. Middle: SEVA. Bottom: LVSM.*
 
-## Why LVSM fails here
+## Difix on the splat renders
 
-- **Baseline**: LVSM is trained on RealEstate10K video frames a few degrees apart. Here most pairs rotate 37–121°, so the two inputs often barely overlap.
-- **Field of view**: it outputs a 256 × 256 crop of the central 51° of the 64.8° × 50.9° frames, so it cannot render the full view.
-- **No 3D state**: it predicts each view from two images, with no shared geometry, so far-apart views cannot be made consistent.
+| Input | Before | After Difix |
+| --- | ---: | ---: |
+| Splat renders at the 14 views, full frame | 19.80 dB | 20.03 dB |
+| LVSM leave-one-out frames | 14.97 dB | 14.20 dB |
 
-## Alternatives for wide baselines
+- **Small gain on the splat.** 11 of the 14 views improve and 3 get worse (views 1, 8 and 14); these renders have few artifacts to remove.
+- **No added detail on the novel views.** Across the 52 interpolated views it changes pixels by 8/255 on average and leaves gradient energy unchanged (ratio 1.005): it smooths and corrects colour.
+- **It hurts LVSM.** Difix expects a geometrically correct render with local artifacts; LVSM's blur is missing information. Its reference view then pulls content toward the neighbouring frame. Run it on a reconstruction you trust, not on a synthesis.
 
-LVSM regresses pixels, so where two inputs barely overlap it averages the possible answers and ghosts. Wide angle changes, or views with no shared content, need a generative model that samples a plausible view instead.
+![Atlas splat renders (top) and the same renders after Difix (bottom)](images/atlas-splat-vs-difix.jpg)
 
-| Method | Approach | Fit for this scene | Code |
-| --- | --- | --- | --- |
-| Stable Virtual Camera (SEVA), Stability AI, 2025 | Multi-view diffusion from any number of posed inputs to target poses | Built for large viewpoint changes; can take all 14 views as context | Open weights, non-commercial license |
-| GEN3C, NVIDIA, 2025 | Renders a 3D cache built from depth, then video diffusion fills the gaps | Keeps geometry where views overlap and generates only what is missing | Open source |
-| ViewCrafter, 2024 | Video diffusion guided by point-cloud renders | Same idea as GEN3C, from one or two views | Open source |
-| Difix3D+, NVIDIA, 2025 | One-step diffusion that removes artifacts from 3DGS or NeRF renders | Applies directly to the Atlas splat renders | Open source |
-| CAT3D, Google, 2024 | Multi-view diffusion, then 3D reconstruction | Reference result for sparse-view synthesis | Not released |
+*Views between frames 02–03, 07–08, 10–11 and 13–14. Top: Atlas splat render. Bottom: after Difix.*
 
-Feed-forward splatting models (NoPoSplat, AnySplat, DA3) regress geometry from overlapping views and fail like LVSM without overlap; MVSplat360 partly avoids this by adding video diffusion.
+## Cost on an A100
 
-Where inputs share no content, any output is a plausible guess, not the real room, and differs between seeds. Score such views on consistency across frames and on held-out real photos where views do overlap, not on PSNR alone. Atlas is itself a generative world model, so its splat may already be the strongest result between far views; the methods above mostly clean or extend it.
+| Method | Time |
+| --- | --- |
+| Atlas splat | Real time |
+| LVSM | About 10 s per pair |
+| SEVA | About 45 s per pair at 50 steps, plus about 4 min to load the model |
+| Difix | About 1.5 s per 576 × 768 image |
+
+## Why LVSM and SEVA fall short here
+
+- **Baseline**: both learn from video frames a few degrees apart. Most pairs here rotate 37–121°, so the two inputs often barely overlap.
+- **Field of view**: both output a square crop of the central 51° of the 64.8° × 50.9° frames.
+- **No shared 3D state**: LVSM predicts each view from two images with no common geometry. SEVA generates a consistent clip, but it is not tied to the requested poses.
+- **Regression against generation**: LVSM averages the possible views and blurs. SEVA samples one, which stays sharp but can differ from the truth.
+
+## Other wide-baseline methods
+
+The alternatives considered before these tests. Where inputs share no content, any output is a plausible guess, not the real room, and differs between seeds; score such views on consistency across frames and on held-out real photos where views overlap, not on PSNR alone.
+
+| Method | Approach | Status |
+| --- | --- | --- |
+| Stable Virtual Camera (SEVA), Stability AI, 2025 | Multi-view diffusion from posed inputs to target poses | Tested above; open weights, non-commercial license |
+| Difix3D+, NVIDIA, 2025 | One-step diffusion that removes artifacts from 3DGS or NeRF renders | Tested above as a post-processor |
+| GEN3C, NVIDIA, 2025 | Renders a 3D cache built from depth, then video diffusion fills the gaps | Not tested; keeps the geometry where views overlap, which may fix SEVA's pose drift |
+| ViewCrafter, 2024 | Video diffusion guided by point-cloud renders | Not tested; same idea as GEN3C |
+| CAT3D, Google, 2024 | Multi-view diffusion, then 3D reconstruction | Not released |
+
+Feed-forward splatting models (NoPoSplat, AnySplat, DA3) need overlapping views and fail like LVSM without overlap. Atlas is itself a generative world model, and its splat remains the best result between far views here.
 
 ## Next steps
 
-- Score both renderers against held-out real photos, not Atlas's generated views: for example, photograph the office from new poses and register them to the splat.
-- Clean the Atlas splat renders at the 52 poses with Difix3D+, the cheapest test.
-- Run SEVA with all 14 views as context at the same 52 poses, scored like LVSM; try GEN3C if SEVA's frames are not consistent.
-- Try LVSM on consecutive cube-face frames from `VID_20260902_113042_00_006`, where baselines are small, to separate the model's limit from this scene's sparse views.
+- Try GEN3C, or SEVA conditioned on Atlas splat renders, to keep SEVA's sharpness while holding the requested poses.
+- Use Difix in the training loop (Difix3D+ style): fix renders at new poses and add them as training views, rather than only cleaning final renders.
+- Score all methods against held-out real photos, not Atlas's generated views: for example, photograph the office from new poses and register them to the splat.
+- Try LVSM and SEVA on consecutive cube-face frames from `VID_20260902_113042_00_006`, where baselines are small, to separate the models' limits from this scene's sparse views.
