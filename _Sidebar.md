@@ -16,3 +16,4 @@
 
 - [Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
 - [World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
+- [LVSM View Synthesis on the Atlas Scene](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
