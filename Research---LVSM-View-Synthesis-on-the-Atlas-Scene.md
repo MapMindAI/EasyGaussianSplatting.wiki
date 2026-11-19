@@ -59,7 +59,25 @@ Leave-one-out PSNR on the central 256 × 256 crop:
 - **Field of view**: it outputs a 256 × 256 crop of the central 51° of the 64.8° × 50.9° frames, so it cannot render the full view.
 - **No 3D state**: it predicts each view from two images, with no shared geometry, so far-apart views cannot be made consistent.
 
+## Alternatives for wide baselines
+
+LVSM regresses pixels, so where two inputs barely overlap it averages the possible answers and ghosts. Wide angle changes, or views with no shared content, need a generative model that samples a plausible view instead.
+
+| Method | Approach | Fit for this scene | Code |
+| --- | --- | --- | --- |
+| Stable Virtual Camera (SEVA), Stability AI, 2025 | Multi-view diffusion from any number of posed inputs to target poses | Built for large viewpoint changes; can take all 14 views as context | Open weights, non-commercial license |
+| GEN3C, NVIDIA, 2025 | Renders a 3D cache built from depth, then video diffusion fills the gaps | Keeps geometry where views overlap and generates only what is missing | Open source |
+| ViewCrafter, 2024 | Video diffusion guided by point-cloud renders | Same idea as GEN3C, from one or two views | Open source |
+| Difix3D+, NVIDIA, 2025 | One-step diffusion that removes artifacts from 3DGS or NeRF renders | Applies directly to the Atlas splat renders | Open source |
+| CAT3D, Google, 2024 | Multi-view diffusion, then 3D reconstruction | Reference result for sparse-view synthesis | Not released |
+
+Feed-forward splatting models (NoPoSplat, AnySplat, DA3) regress geometry from overlapping views and fail like LVSM without overlap; MVSplat360 partly avoids this by adding video diffusion.
+
+Where inputs share no content, any output is a plausible guess, not the real room, and differs between seeds. Score such views on consistency across frames and on held-out real photos where views do overlap, not on PSNR alone. Atlas is itself a generative world model, so its splat may already be the strongest result between far views; the methods above mostly clean or extend it.
+
 ## Next steps
 
 - Score both renderers against held-out real photos, not Atlas's generated views: for example, photograph the office from new poses and register them to the splat.
+- Clean the Atlas splat renders at the 52 poses with Difix3D+, the cheapest test.
+- Run SEVA with all 14 views as context at the same 52 poses, scored like LVSM; try GEN3C if SEVA's frames are not consistent.
 - Try LVSM on consecutive cube-face frames from `VID_20260902_113042_00_006`, where baselines are small, to separate the model's limit from this scene's sparse views.
