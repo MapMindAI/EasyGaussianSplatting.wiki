@@ -137,7 +137,7 @@ Four splats from the Hunyuan world model (`data/HY-world`) look like Atlas's, no
 - **Small and opaque, like Atlas.** Hunyuan Gaussians span 5–6.5 mrad from the camera, against Atlas's 5.3 and gsplat's 17. 26–38% are fully opaque (≥ 0.99).
 - **No opacity floor.** 31–45% sit under 0.6, so Atlas's floor near 0.65 is not shared by world-model splats in general; it points again to a cull in Atlas's export.
 - **Nearly round.** The largest axis is at most about 5 × the smallest for 95% of Gaussians, against 66 for Atlas and 30 for gsplat, which suggests the generator limits stretching.
-- **The 360 gsplat splat is the outlier.** Both world models put their budget into Gaussians about 4 px wide that are mostly opaque; ours uses Gaussians 3 × wider that are mostly transparent. This fits the two causes below: too few Gaussians per area for the scene size, and the opacity regularizer.
+- **The 360 gsplat splat is the outlier.** Both world models put their budget into Gaussians of 5–6.5 mrad that are mostly opaque; ours uses Gaussians about 3 × wider that are mostly transparent. This fits the two causes below: too few Gaussians per area for the scene size, and the opacity regularizer.
 
 The scenes differ, so these numbers compare how each method spends its Gaussians, not quality on the same content.
 
