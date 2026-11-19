@@ -49,7 +49,9 @@ Leave-one-out PSNR on the central 256 × 256 crop:
 - **The 4.7 dB gap is an upper bound.** The splat is scored on views it was fitted to and LVSM on views it never saw. A held-out splat score would be lower, so the true gap is smaller.
 - **The ground truth is mostly generated.** Only views 01 and 02 are real photos; Atlas generated views 03–14. The PSNR measures agreement with Atlas's own images, not with the office.
 
-Renders are not published here because they show the office interior.
+![Atlas splat renders (top) and LVSM renders (bottom) at the same five interpolated poses](images/lvsm-vs-atlas-splat.jpg)
+
+*Views 40% of the way between frames 01–02, 03–04, 06–07, 09–10 and 12–13. Top: the Atlas splat at 960 × 720, downscaled. Bottom: LVSM's 256 × 256 crop.*
 
 ## Why LVSM fails here
 
