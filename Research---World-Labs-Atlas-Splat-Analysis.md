@@ -116,38 +116,34 @@ The 360 splat also has 1.8% degenerate Gaussians with a smallest axis under 10�
 
 ## Hunyuan world-model splats
 
-Four splats from the Hunyuan world model (`data/HY-world`) look like Atlas's, not like ours: about 2M Gaussians each, mostly opaque, and about as small as Atlas's seen from the camera. They are four other generated scenes, not the office, and carry no cameras or notes.
+Four splats from the Hunyuan world model (`data/HY-world`) look like Atlas's, not like ours: about 2M Gaussians each, mostly opaque, and about as small as Atlas's seen from the camera. They are four other generated scenes (a corridor, a forest, a night street and a garden), not the office, and carry no cameras or notes.
 
-- **Scenes**: a corridor, a forest, a night street and a garden, each generated around the origin, which serves as the camera.
+- **Pooled**: the four scenes form one Hunyuan column, with an equal 100k-Gaussian sample from each, so every figure is the average over scenes.
 - **Format**: standard 3DGS PLY at SH degree 0, opacity as a logit and scale as a log.
-- **Units**: room heights do not apply, so only measures without a length unit are compared. Size is the largest axis divided by distance to the nearest camera; for Hunyuan that camera is the origin.
+- **Units**: room heights do not apply, so only measures without a length unit are compared. Size is the largest axis divided by distance to the nearest camera; each Hunyuan scene is generated around the origin, which serves as its camera.
 
-| Measure | Atlas | 360 capture | DA3 giant | HY corridor | HY forest | HY night street | HY garden |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Gaussians | 2,000,000 | 2,000,000 | 31,363,552 | 1,453,802 | 2,116,161 | 1,761,426 | 1,569,300 |
-| Opacity, median | 0.86 | 0.05 | 0.025 | 0.92 | 0.85 | 0.73 | 0.93 |
-| Opacity under 0.05 | 0% | 49% | 72% | 5.4% | 11% | 11% | 9.2% |
-| Opacity under 0.6 | 0.6% | 97% | 99.8% | 31% | 42% | 45% | 36% |
-| Opacity ≥ 0.9 | 34% | 1.1% | 0.05% | 53% | 48% | 41% | 52% |
-| Share of opacity × area from opacity ≥ 0.9 | 50% | 79% | 57% | 77% | 83% | 79% | 91% |
-| Near-black base color | 7% | 36% | 2.3% | 0.4% | 10% | 16% | 2.2% |
-| Largest axis seen from camera, median | 5.3 mrad | 17 mrad | 16 mrad | 6.4 mrad | 5.2 mrad | 5.6 mrad | 6.5 mrad |
-| Largest ÷ smallest axis, 95th percentile | 66 | 30 | 2.6 × 10⁶ | 4.9 | 5.1 | 5.1 | 5.0 |
+| Measure | Atlas | 360 capture | DA3 giant | Hunyuan (4 scenes) |
+| --- | ---: | ---: | ---: | ---: |
+| Gaussians | 2,000,000 | 2,000,000 | 31,363,552 | 1,725,172 (mean; 1.45–2.12M) |
+| Opacity, median | 0.86 | 0.05 | 0.025 | 0.88 |
+| Opacity under 0.05 | 0% | 49% | 72% | 9.0% |
+| Opacity under 0.6 | 0.6% | 97% | 99.8% | 38% |
+| Opacity ≥ 0.9 | 34% | 1.1% | 0.05% | 48% |
+| Share of opacity × area from opacity ≥ 0.9 | 50% | 79% | 57% | 83% (mean of scenes) |
+| Near-black base color | 7% | 36% | 2.3% | 7.4% |
+| Largest axis seen from camera, median | 5.3 mrad | 17 mrad | 16 mrad | 5.9 mrad |
+| Largest ÷ smallest axis, 95th percentile | 66 | 30 | 2.6 × 10⁶ | 5.0 |
 
-- **Small and opaque, like Atlas.** Hunyuan Gaussians span 5–6.5 mrad from the camera, against Atlas's 5.3 and gsplat's 17. 26–38% are fully opaque (≥ 0.99).
-- **No opacity floor.** 31–45% sit under 0.6, so Atlas's floor near 0.65 is not shared by world-model splats in general; it points again to a cull in Atlas's export.
+- **Small and opaque, like Atlas.** Hunyuan Gaussians span 5.9 mrad from the camera, against Atlas's 5.3 and gsplat's 17, and a third are fully opaque (≥ 0.99).
+- **No opacity floor.** 38% sit under 0.6, so Atlas's floor near 0.65 is not shared by world-model splats in general; it points again to a cull in Atlas's export.
 - **Nearly round.** The largest axis is at most about 5 × the smallest for 95% of Gaussians, against 66 for Atlas and 30 for gsplat, which suggests the generator limits stretching.
-- **The 360 gsplat splat is the outlier.** Both world models put their budget into Gaussians of 5–6.5 mrad that are mostly opaque; ours uses Gaussians about 3 × wider that are mostly transparent. This fits the two causes below: too few Gaussians per area for the scene size, and the opacity regularizer.
+- **The 360 gsplat splat is the outlier.** Both world models put their budget into Gaussians of about 5–6 mrad that are mostly opaque; ours uses Gaussians about 3 × wider that are mostly transparent. This fits the two causes below: too few Gaussians per area for the scene size, and the opacity regularizer.
 
 The scenes differ, so these numbers compare how each method spends its Gaussians, not quality on the same content.
 
 ![Opacity, angular size and anisotropy of the Hunyuan splats against Atlas, the 360 capture and DA3](images/hy-world-vs-office-splats.png)
 
-*Dashed: office splats; solid: Hunyuan scenes. 400k Gaussians sampled per splat.*
-
-![Point previews of the four Hunyuan scenes seen from the origin](images/hy-world-previews.jpg)
-
-*Equirectangular point previews from the origin, Gaussians with opacity over 0.3; top to bottom: corridor, forest, night street, garden. The up axis is not known, so the views are tilted.*
+*400k Gaussians sampled per splat; Hunyuan pools 100k from each of its four scenes.*
 
 ## What causes the gap
 
@@ -190,7 +186,6 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 - The 360 side reads `point_cloud_29999.ply` (sigmoid of the stored opacity, exp of the stored log scale) and camera centers from `sparse/0/images.bin`; its z axis is up after gravity levelling.
 - Floor and ceiling are the lowest and highest dominant peaks of each height histogram near the cameras.
 - The DA3 PLY is moved into the COLMAP frame with `x_colmap = s · R0ᵀ · x_ply + c0` from its `NOTES.md` (s = 12.218, first view `front/000044.jpg`), and its log scales gain log s. Its floor (−3.00) is the dominant peak near the cameras; its ceiling (2.47) is a plane fit to the ceiling peaks.
-- Hunyuan files map to scenes as `scene (1).ply` corridor, `scene (2).ply` forest, `scene (3).ply` night street, `scene.ply` garden.
 - Each cloud is rotated to its own principal axes for display only; the clouds are not aligned to each other.
 - The 23% real-photo figure is a frustum test without occlusion, so it is an upper bound.
 
