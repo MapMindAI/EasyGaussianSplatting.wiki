@@ -46,7 +46,7 @@ Leave-one-out PSNR on the central 256 × 256 crop:
 - **LVSM works only on the duplicate pose.** Per view it ranges from 10.7 to 27.5 dB. Only views 5 and 6, whose nearest neighbour is the same pose, reach 27 dB; the rest sit at 11–15 dB with ghosting.
 - **More context does not help.** LVSM is a two-view model, so passing all 13 other views scores lower than the 2 nearest.
 - **The splat holds up between views.** Surfaces thin out or smear only where no view covers them.
-- **The comparison favours LVSM less than it looks.** The splat is scored on its training views and LVSM on unseen ones, so the gap is a lower bound on the difference in fit, not a held-out comparison.
+- **The 4.7 dB gap is an upper bound.** The splat is scored on views it was fitted to and LVSM on views it never saw. A held-out splat score would be lower, so the true gap is smaller.
 - **The ground truth is mostly generated.** Only views 01 and 02 are real photos; Atlas generated views 03–14. The PSNR measures agreement with Atlas's own images, not with the office.
 
 Renders are not published here because they show the office interior.
