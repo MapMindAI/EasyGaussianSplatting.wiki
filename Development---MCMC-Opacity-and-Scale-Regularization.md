@@ -65,7 +65,7 @@ The [Atlas analysis](Research---World-Labs-Atlas-Splat-Analysis) found that our 
 
 The entropy runs use `min_opacity` 0.005 and `packed: true`. "Learning rates lowered" means means 8e-5, opacities 0.025 and scales 0.001.
 
-![PSNR change against opacity 0, opacity distribution and Gaussian size for the entropy runs, with Atlas dashed](images/office-opacity-entropy.png)
+![PSNR change against opacity 0, opacity distribution and Gaussian size for the entropy runs, with Atlas dashed](images/office-opacity-entropy-runs.png)
 
 *Left: PSNR change against opacity 0, ±2 standard errors. Middle: opacity of all Gaussians, log scale; the entropy runs put almost everything in the top bin. Right: largest-axis size of Gaussians with opacity above 0.5. Atlas is dashed.*
 
