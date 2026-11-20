@@ -1,6 +1,6 @@
 # Development - MCMC Opacity and Scale Regularization on the Office Capture
 
-The [Atlas analysis](Research---World-Labs-Atlas-Splat-Analysis) found that our 360 splat of the office uses wide, mostly transparent Gaussians, while Atlas uses small, opaque ones. The suspected cause was gsplat's opacity regularizer, so [PR #55](https://github.com/MapMindAI/EasyGaussianSplatting/pull/55) split `floater_reg_weight` into `opacity_reg_weight` and `scale_reg_weight`, and added `stop_regularization_after_refinement` and an opacity entropy term (`opacity_entropy_weight`). This page tests all three.
+The [Atlas analysis](Research---World-Labs-Atlas-Splat-Analysis) found that our 360 splat of the office uses wide, mostly transparent Gaussians, while Atlas uses small, opaque ones. The suspected cause was gsplat's opacity regularizer, so [PR #55](https://github.com/MapMindAI/EasyGaussianSplatting/pull/55) split `floater_reg_weight` into `opacity_reg_weight` and `scale_reg_weight`, and added `stop_regularization_after_refinement`. It also tried an opacity entropy term, since reverted. This page tests all three.
 
 ## Setup
 
@@ -52,7 +52,7 @@ The [Atlas analysis](Research---World-Labs-Atlas-Splat-Analysis) found that our 
 
 ## Opacity entropy term
 
-`opacity_entropy_weight` adds the weight times the mean binary entropy of the opacities, −o·log o − (1−o)·log(1−o), which pushes each opacity to 0 or 1. [SuGaR](https://github.com/Anttwo/SuGaR) uses 0.1 on visible Gaussians for steps 7,000 to 9,000 only; here it runs on all Gaussians for every step. All entropy runs use opacity weight 0 and scale weight 0.01. "Change" is against the opacity-0 run above.
+`opacity_entropy_weight` (commit `5ea0eeb`, reverted in `54ed39e` after these runs) added the weight times the mean binary entropy of the opacities, −o·log o − (1−o)·log(1−o), which pushed each opacity to 0 or 1. [SuGaR](https://github.com/Anttwo/SuGaR) uses 0.1 on visible Gaussians for steps 7,000 to 9,000 only; here it ran on all Gaussians for every step. All entropy runs use opacity weight 0 and scale weight 0.01. "Change" is against the opacity-0 run above.
 
 | Run | PSNR | Change | SSIM | LPIPS | Median opacity | Opacity > 0.9 | Median size, opacity > 0.5 |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -81,12 +81,11 @@ The entropy runs use `min_opacity` 0.005 and `packed: true`. "Learning rates low
 
 ## Recommendation
 
-For indoor 360 captures, set `opacity_reg_weight: 0` and keep `scale_reg_weight: 0.01`. Leave `stop_regularization_after_refinement` off, since it adds little once the opacity term is gone, and `opacity_entropy_weight` at 0.
+For indoor 360 captures, set `opacity_reg_weight: 0` and keep `scale_reg_weight: 0.01`. Leave `stop_regularization_after_refinement` off, since it adds little once the opacity term is gone. The entropy term was removed: it made Gaussians opaque but cost quality.
 
 ## Next steps
 
-- Train opacity 0, entropy 0, `min_opacity` 0.005 to separate the threshold from the entropy term.
-- If the threshold explains the loss, retry entropy only for steps 7,000 to 9,000, as SuGaR does.
+- Train opacity 0 with `min_opacity` 0.005 to measure what the relocation threshold alone costs.
 - Repeat the 0.01 / 0.01 and opacity-0 runs with another seed to measure run-to-run spread.
 - Check opacity 0 on the drone and block configs, where floaters in the sky may need the term.
 - Raise `cap_max` with opacity 0 to see whether the remaining size gap to Atlas closes.
