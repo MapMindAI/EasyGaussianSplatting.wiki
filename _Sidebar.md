@@ -5,6 +5,7 @@
 - [Parameter Sweep](Benchmark---Parameter-Sweep)
 - [Wixi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
 - [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep)
+- [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
 - [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
 
 **Development**
