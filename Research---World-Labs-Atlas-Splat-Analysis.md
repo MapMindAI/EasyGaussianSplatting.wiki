@@ -197,4 +197,4 @@ SPZ decoding follows the attribute table above, after a 16-byte header.
 - Cull Gaussians under opacity 0.05 from the current splat and measure the PSNR change.
 - Retrain with a black background to test whether the near-black Gaussians are covering the white one.
 - Rerun the DA3 export with fixed seeds and TF32 off to see which opacity regime is typical, and try it as the gsplat initialization in place of the 18.6k sparse points.
-- See [View Synthesis on the Atlas Scene: LVSM, SEVA and Difix](Research---LVSM-View-Synthesis-on-the-Atlas-Scene) for novel views rendered between the Atlas frames.
+- See [View Synthesis on the Atlas Scene: LVSM, SEVA, Difix and GEN3C](Research---LVSM-View-Synthesis-on-the-Atlas-Scene) for novel views rendered between the Atlas frames.

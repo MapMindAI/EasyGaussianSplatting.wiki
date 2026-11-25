@@ -13,4 +13,4 @@ Welcome to the EasyGaussianSplatting wiki!
 - [Development - MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization)
 - [Research - Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments)
 - [Research - World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis)
-- [Research - View Synthesis on the Atlas Scene: LVSM, SEVA and Difix](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
+- [Research - View Synthesis on the Atlas Scene: LVSM, SEVA, Difix and GEN3C](Research---LVSM-View-Synthesis-on-the-Atlas-Scene)
