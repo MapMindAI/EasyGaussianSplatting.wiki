@@ -14,8 +14,10 @@ Every method got the same 52 poses: 4 views between each pair of consecutive fra
 | SEVA v1.1 (`stabilityai/stable-virtual-camera`) | Generative synthesizer | 576 × 576 crop | Command-line defaults: 50 steps, guidance 2.0, 21-frame padded trajectory, camera scale 2.0 |
 | LVSM decoder-only (`coast01/LVSM`) | Regression synthesizer | 256 × 256 crop | Two bracketing views per gap, bf16 |
 | Difix (`nvidia/difix_ref`) | Post-processor on the splat renders | 960 × 720 | SD-Turbo based, one step, timestep 199; the nearer bracketing view as reference |
+| GEN3C (`nvidia/GEN3C-Cosmos-7B`) | Generative synthesizer guided by a 3D cache | 1280 × 704 crop | Multiview inference, 121 frames per run, 35 steps, guidance 1, seed 0, text prompt off; the bracketing views and their depths as key frames |
 
-- **SEVA and LVSM crop the 4:3 frame to a square**, so they cover only the central 51° × 51°; the splat and Difix cover the full frame.
+- **SEVA and LVSM crop the 4:3 frame to a square**, so they cover only the central 51° × 51°. GEN3C crops it to 16:9, dropping the top and bottom 13%. The splat and Difix cover the full frame.
+- **GEN3C samples the 52 poses from one 121-frame run per pair**, at frames 24, 48, 72 and 96.
 - **Difix cannot create a view**, only clean one, so it is scored as a change to the splat.
 - **The SEVA VAE was moved.** `stabilityai/stable-diffusion-2-1-base` is gone from Hugging Face, so the loader uses the `SfinOe/stable-diffusion-v2-1` mirror.
 - **The splat file needed its own reader.** No PyPI reader opened the `.spz`. Re-rendering the 14 views through the custom decoder gives 19.8 dB full-frame and matches visually.
@@ -46,11 +48,19 @@ Leave-one-out PSNR: each view is rendered from its two nearest neighbours and co
 | Atlas splat, on views it was fitted to | 256 × 256 | 19.70 dB | — |
 | LVSM | 256 × 256 | 14.97 dB | 15.63 dB |
 | SEVA | 576 × 576 | 12.92 dB | 14.60 dB |
+| GEN3C, from photos 01 and 02 only | 1280 × 704 | 10.04 dB | — |
+
+| Method | Crop | Agreement with the splat at the 52 in-between poses |
+| --- | --- | ---: |
+| GEN3C | 1280 × 704 | 16.47 dB (16.13 dB without the duplicate pose 05→06) |
+| SEVA | 576 × 576 | 14.6 dB |
 
 - **The splat score is an upper bound.** It is scored on views it was fitted to, the synthesizers on views they never saw, so its true held-out lead is smaller.
 - **The ground truth is mostly generated.** Only views 01 and 02 are real photos; Atlas generated views 03–14. PSNR here measures agreement with Atlas's own images, not with the office.
 - **Both synthesizers work only on the duplicate pose.** SEVA ranges from 9.5 to 24.6 dB per view and LVSM from 10.7 to 27.5 dB; only views 5 and 6, whose nearest neighbour is the same pose, pass 20 dB.
 - **PSNR hides the visual difference.** SEVA's frames are sharp and consistent from frame to frame, and it invents detail; LVSM's are smeared, because it averages the possible answers.
+- **GEN3C was not run leave-one-out.** Its row generates views 03–14 from photos 01 and 02 alone, a harder task than two nearest neighbours; most of those views share no content with the inputs.
+- **GEN3C holds the requested camera; SEVA does not.** The second table scores the in-between frames against the splat at the same poses, since no ground truth exists there.
 - **SEVA misses the requested camera.** Its frames match the splat at the same poses at only 14.6 dB: it drifts a few degrees and changes the framing. The splat is the only method that renders the poses exactly.
 
 ![Atlas splat (top), SEVA (middle) and LVSM (bottom) at the same four interpolated poses](images/atlas-splat-vs-seva-vs-lvsm.jpg)
