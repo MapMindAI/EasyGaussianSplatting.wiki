@@ -6,6 +6,7 @@ Welcome to the EasyGaussianSplatting wiki!
 - [Benchmark - Wixi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
 - [Benchmark - Depth Weight Sweep](Benchmark---Depth-Weight-Sweep)
 - [Benchmark - Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
+- [Benchmark - Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
 - [Benchmark - LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
 
 ## Development
