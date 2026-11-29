@@ -114,6 +114,8 @@ MCMC allocates its available population through opacity-based relocation and opt
 
 A candidate paper direction is to reduce the budget during MCMC training while preserving quality and keeping the entire run within 4 GB. This requires a defined removal rule and budget schedule, evaluation against fixed-budget MCMC, and a literature review before claiming novelty. Adding existing LightGaussian pruning after MCMC training is a useful baseline, but alone does not establish a new contribution. Any claim that deletion preserves MCMC's theoretical transition properties needs separate justification.
 
+This scoring now runs during MCMC training on a schedule; see [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning) for the drone-scene sweep.
+
 ## Hardware and source
 
 - GPU: NVIDIA GeForce GTX 1650 Ti, 4,096 MiB VRAM, compute capability 7.5.

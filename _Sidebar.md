@@ -8,6 +8,7 @@
 - [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
 - [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
 - [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
+- [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning)
 
 **Development**
 
