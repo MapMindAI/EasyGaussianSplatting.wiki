@@ -21,6 +21,10 @@ Every prune lands before `refine_stop_iter`, so MCMC keeps relocating the surviv
 
 ## Results
 
+![PSNR and LPIPS change against final Gaussian count, per pruning schedule](images/wuxi-chongansi-low-pruning-quality-vs-count.png)
+
+*Each point is one run, labelled with its keep fraction; bars are ± one standard error over the 20 held-out views. Both schedules trace the same curve: quality follows the final count, not when the prunes happen.*
+
 PSNR and LPIPS change are mean per-view differences from the baseline on the 20 held-out views, ± one standard error.
 
 | Schedule | Keep | Final Gaussians | PLY MB | PSNR ↑ | Change (dB) | Views ≥ baseline | SSIM ↑ | LPIPS ↓ | LPIPS change |
