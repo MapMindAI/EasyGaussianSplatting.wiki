@@ -21,6 +21,10 @@ Every prune lands before `refine_stop_iter`, so MCMC keeps relocating the surviv
 
 ## Results
 
+![PSNR, SSIM and LPIPS against final Gaussian count, with and without pruning, on the 20 never-trained views](images/wuxi-chongansi-low-with-without-pruning.png)
+
+*Mean over the 20 never-trained views. At every count, the run pruned from 10M (blue) scores higher in PSNR and SSIM than the run trained without pruning (orange). LPIPS is the same for both.*
+
 ![PSNR and LPIPS change against final Gaussian count, pruned against trained directly, on never-trained and training views](images/wuxi-chongansi-low-pruning-vs-fixed-budget.png)
 
 *Each point is one run. Changes are from the 10M run, per view; bars show ± one standard error. On never-trained views, the pruned runs (blue) sit above the direct runs (orange) in PSNR at every count. On training views, the two curves coincide.*
