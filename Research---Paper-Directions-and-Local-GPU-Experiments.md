@@ -14,7 +14,7 @@ First results: [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1
 
 The repository provides consumer 360-degree video capture, cube-map rig reconstruction, learned matching, global SfM, gravity/GPS alignment, segmentation, optional DA3 depth supervision, block training, Gaussian export, and TSDF meshing.
 
-The [block-training experiments](Development---Block-Training-Tests) report:
+The [coarse-model block-training experiments](Development---Block-Training-from-a-Coarse-Model) report:
 
 | Configuration | Merged Gaussians | PSNR / SSIM / LPIPS | Peak GPU memory | Training time |
 | --- | ---: | --- | ---: | ---: |

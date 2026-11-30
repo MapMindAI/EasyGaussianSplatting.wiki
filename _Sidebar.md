@@ -14,7 +14,8 @@
 
 - [Large-Scale 3D Gaussian Splatting](Paper-Survey---Large-Scale-3D-Gaussian-Splatting)
 - [Block Partition](Development---Block-Partition)
-  - [Block Training Tests](Development---Block-Training-Tests)
+  - [Block Training from a Coarse Model](Development---Block-Training-from-a-Coarse-Model)
+  - [Independent Block Training](Development---Independent-Block-Training)
 - [MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization)
 
 **Research**

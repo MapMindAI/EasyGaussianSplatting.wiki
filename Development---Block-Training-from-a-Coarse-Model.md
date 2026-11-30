@@ -1,4 +1,6 @@
-# Development - Block Training Tests
+# Development - Block Training from a Coarse Model
+
+The first block-training method, CityGaussian-style: blocks are fine-tuned from a coarse model of the whole scene. It is replaced by [independent block training](Development---Independent-Block-Training), which drops the coarse model.
 
 Runs of `scripts/gsplat_train_blocks.sh` ([design](https://github.com/MapMindAI/EasyGaussianSplatting/blob/block-training-design/doc/block_training.md), [PR #53](https://github.com/MapMindAI/EasyGaussianSplatting/pull/53)) on `wuxi_chongansi_complete`, using the [block partition](Development---Block-Partition) chosen there: tree, `--max-images 4000`, 4 blocks of 3,019–3,840 training images. All runs share the same partition, and held-out images are every 64th (126 images).
 
@@ -17,6 +19,8 @@ Results are under `/mnt/ml-experiment-data/yeliu/gaussian_splatting/wuxi_chongan
 | `block_training_20261110_072845` | 30k, 1/4, 6M | 30k, 6M | 18.1M | 24.04 / 0.844 / 0.228 | 12.6 GB | 2.3 h |
 | `block_training_20261111_030442` | 30k, 1, 10M | 30k, 6M | 18.5M | 24.19 / 0.848 / 0.223 | 14.9 GB | 2.9 h |
 | **`block_training_20261111_092451`** | 50k, 1, 10M | 50k, 8M | 24.6M | not run | 17.7 GB | 5.4 h |
+| `block_training_20261127_104813` (depth seed) | 50k, 1, 8M | 50k, 10M | 32.0M | 22.45 / 0.825 / 0.242 | 6.3 GB | 6.5 h |
+| `block_training_20261129_083859` (depth seed) | 50k, 1, 8M | 50k, 15M | 47.7M | 22.39 / 0.819 / 0.265 | 8.1 GB | 5.3 h |
 | `gsplat_output` (one model, baseline) | — | — | 16.0M (50k steps) | 24.68 / 0.835 / 0.251 | 19.8 GB | 1.2 h |
 
 Per-block test scores, each on the held-out images in the block's own list (rendered with the context, so they are not comparable with the whole-scene scores above):
@@ -28,8 +32,14 @@ Per-block test scores, each on the held-out images in the block's own list (rend
 | 20261110_072845 | 23.50 / 0.803 / 0.266 | 24.20 / 0.827 / 0.226 | 23.81 / 0.797 / 0.297 | 24.27 / 0.816 / 0.275 | 24.20 / 0.823 / 0.202 (1/4) |
 | 20261111_030442 | 23.84 / 0.816 / 0.253 | 24.65 / 0.845 / 0.210 | 24.26 / 0.821 / 0.267 | 24.67 / 0.836 / 0.257 | 23.70 / 0.811 / 0.298 |
 | **20261111_092451** | 24.50 / 0.832 / 0.228 | 25.33 / 0.860 / 0.188 | 24.74 / 0.832 / 0.244 | 25.27 / 0.847 / 0.232 | 24.43 / 0.826 / 0.271 |
+| 20261127_104813 | 23.52 / 0.817 / 0.228 | 24.34 / 0.845 / 0.193 | 23.14 / 0.798 / 0.285 | 23.03 / 0.805 / 0.298 | 23.74 / 0.819 / 0.263 |
+| 20261129_083859 | 23.49 / 0.822 / 0.221 | 24.40 / 0.850 / 0.188 | 22.57 / 0.787 / 0.320 | 22.29 / 0.787 / 0.337 | 23.60 / 0.818 / 0.264 |
 
 Coarse scores at 1/4 scale are measured on 1/4-scale images and don't compare with full-scale ones.
+
+### Depth-seeded runs
+
+The two late runs use [PR #70](https://github.com/MapMindAI/EasyGaussianSplatting/pull/70): with `run_depth`, each block seeds its trainable Gaussians from the SfM and depth points in its expanded region instead of copying the coarse ones, and keeps the coarse Gaussians outside it as frozen context. Both use SH degree 0, depth supervision, and MCMC significance pruning, so their peak memory (the trainer's own, per stage) is far below the earlier runs'. Their merged models score 1.3 dB below their own coarse model, and PR #70 was dropped in favour of independent training.
 
 ## Chosen run: `block_training_20261111_092451`
 
