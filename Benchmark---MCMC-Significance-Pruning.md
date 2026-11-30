@@ -1,51 +1,70 @@
 # Benchmark - MCMC Significance Pruning
 
-Scheduled significance pruning during MCMC training ([PR #54](https://github.com/MapMindAI/EasyGaussianSplatting/pull/54)), swept on `wuxi_chongansi_low` with [`mapping/benchmark/grid_sweep.sh`](https://github.com/MapMindAI/EasyGaussianSplatting/blob/master/mapping/benchmark/grid_sweep.sh). Each run fills 10M Gaussians, then at every scheduled step keeps the top `mcmc_prune_keep_fraction` by LightGaussian's score (`accepted_pixel_hits × opacity × volume^0.1`, see [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)) and lowers `cap_max` to the survivors.
+Scheduled significance pruning during MCMC training ([PR #54](https://github.com/MapMindAI/EasyGaussianSplatting/pull/54)), swept on `wuxi_chongansi_low` with [`mapping/benchmark/grid_sweep.sh`](https://github.com/MapMindAI/EasyGaussianSplatting/blob/master/mapping/benchmark/grid_sweep.sh). Each pruned run fills 10M Gaussians. At every scheduled step, it keeps the top `mcmc_prune_keep_fraction` of Gaussians by LightGaussian's score, `accepted_pixel_hits × opacity × volume^0.1` (see [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)), and lowers `cap_max` to the number of survivors. Each pruned run is compared with a run trained directly at `cap_max` equal to its final count.
 
-**Result:** pruning costs quality roughly in proportion to how much it removes. Two prunes at keep 0.9 (15000, 25000; 10M → 8.1M, −19%) match the unpruned run in PSNR (**−0.01 ± 0.04 dB**), but LPIPS still worsens by 0.006. Going to 5–6.4M costs about 0.25 dB; going to 2.6–4.1M costs 0.46–0.64 dB. These runs do not yet show whether pruning beats training directly at the smaller `cap_max` (see [Next tests](#next-tests)).
+**Result: at the same final count, pruning from 10M generalizes better than training directly at that count.** On the 20 never-trained views, the pruned run is ahead in PSNR (+0.06 to +0.27 dB, mean **+0.18 dB**) and in SSIM in all six pairs; LPIPS is about equal. On the training views, the two approaches tie (−0.04 dB). The cost is peak training memory: pruned runs reach 3.8–3.9 GB at 10M Gaussians, while direct runs peak at 1.4–3.2 GB. Both approaches lose quality as the count falls. Two prunes at keep 0.9 (10M → 8.1M) match the 10M run in PSNR (−0.01 ± 0.04 dB), while training directly at 8.1M loses 0.28 dB.
 
 ## Setup
 
 | | |
 | --- | --- |
 | Scene | `wuxi_chongansi_low`: 208 frames × 6 cube faces = 1,248 images, 1920 × 1920, `data_factor: 1` (as in the [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)) |
-| Initialization | 44,896 SfM points and 7,955,104 depth points |
-| Training | MCMC, `cap_max: 10000000`, `sh_degree: 0`, `opacities_lr: 0.005`, `min_opacity: 0.01`, `opacity_reg_weight: 0.01`, `scale_reg_weight: 0.01`, `run_depth: true`, `depth_lambda_begin: 0.003` (the Opacity Grid Sweep's best cell) |
-| Schedule | 50,000 iterations, `refine_stop_iter: 40000` |
-| Pruning | 32 evenly sampled training views at 256 px; swept `mcmc_prune_steps` 10000+20000+30000 and 15000+25000 · `mcmc_prune_keep_fraction` 0.9, 0.8, 0.64 |
-| Baseline | Same settings without `mcmc_prune_steps` (`gsplat_output_20261127_073744`) |
-| Evaluation | `test_every: 64`: the 20 never-trained views |
-| GPU | 80 GB; 37–80 min of training per run |
+| Training | MCMC, `sh_degree: 0`, `opacities_lr: 0.005`, `min_opacity: 0.01`, `opacity_reg_weight: 0.01`, `scale_reg_weight: 0.01`, `run_depth: true`, `depth_lambda_begin: 0.003` (the Opacity Grid Sweep's best cell); 50,000 iterations, `refine_stop_iter: 40000`, `test_every: 64` |
+| Reference | `cap_max: 10000000`, no pruning (`gsplat_output_20261127_073744`) |
+| Pruned | `cap_max: 10000000`; scoring on 32 evenly sampled training views at 256 px; `mcmc_prune_steps` 10000+20000+30000 and 15000+25000 × `mcmc_prune_keep_fraction` 0.9, 0.8, 0.64 |
+| Direct | Same settings, `cap_max` set to each pruned run's final count (2,621,440 to 8,100,000), no pruning |
+| Initialization | 44,896 SfM points plus depth points thinned to 0.8 × `cap_max` (8M for the reference and the pruned runs; 2.1–6.5M for the direct runs) |
+| Evaluation | The final checkpoint re-rendered with `evaluate_sweep.sh … 8`: 156 views, of which 20 are the views `test_every: 64` held out of training, and 136 were trained on |
+| GPU | 80 GB, shared; 38–133 min per run |
 
 Every prune lands before `refine_stop_iter`, so MCMC keeps relocating the survivors but cannot regrow past the lowered cap.
 
 ## Results
 
-![PSNR and LPIPS change against final Gaussian count, per pruning schedule](images/wuxi-chongansi-low-pruning-quality-vs-count.png)
+![PSNR and LPIPS change against final Gaussian count, pruned against trained directly, on never-trained and training views](images/wuxi-chongansi-low-pruning-vs-fixed-budget.png)
 
-*Each point is one run, labelled with its keep fraction; bars are ± one standard error over the 20 held-out views. Both schedules trace the same curve: quality follows the final count, not when the prunes happen.*
+*Each point is one run. Changes are from the 10M run, per view; bars show ± one standard error. On never-trained views, the pruned runs (blue) sit above the direct runs (orange) in PSNR at every count. On training views, the two curves coincide.*
 
-PSNR and LPIPS change are mean per-view differences from the baseline on the 20 held-out views, ± one standard error.
+### Pruned against direct at the same count
 
-| Schedule | Keep | Final Gaussians | PLY MB | PSNR ↑ | Change (dB) | Views ≥ baseline | SSIM ↑ | LPIPS ↓ | LPIPS change |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **None (baseline)** | — | **10,000,000** | **534** | **26.81** | — | — | **0.8840** | **0.156** | — |
-| 15000+25000 | 0.9 | 8,100,000 | 433 | 26.80 | −0.01 ± 0.04 | 9/20 | 0.8820 | 0.162 | +0.006 ± 0.001 |
-| 10000+20000+30000 | 0.9 | 7,290,000 | 389 | 26.67 | −0.15 ± 0.04 | 5/20 | 0.8807 | 0.164 | +0.007 ± 0.001 |
-| 15000+25000 | 0.8 | 6,400,000 | 342 | 26.55 | −0.26 ± 0.08 | 1/20 | 0.8784 | 0.168 | +0.012 ± 0.002 |
-| 10000+20000+30000 | 0.8 | 5,120,000 | 273 | 26.57 | −0.25 ± 0.07 | 4/20 | 0.8762 | 0.175 | +0.018 ± 0.002 |
-| 15000+25000 | 0.64 | 4,096,000 | 219 | 26.35 | −0.46 ± 0.13 | 2/20 | 0.8725 | 0.182 | +0.026 ± 0.003 |
-| 10000+20000+30000 | 0.64 | 2,621,440 | 140 | 26.18 | −0.64 ± 0.10 | 0/20 | 0.8669 | 0.196 | +0.040 ± 0.004 |
+Metrics on the 20 never-trained views. "Pruned − direct" is the mean per-view difference, ± one standard error, with the number of views on which the pruned run is at least as good.
 
-- **Count drives the loss more than the schedule does.** At keep 0.8, three prunes to 5.12M score the same as two prunes to 6.4M (−0.25 against −0.26 dB). Pruning earlier and more often gave a smaller model for the same PSNR.
-- **LPIPS is the more sensitive metric.** It worsens in every pruned run, including the 8.1M run whose PSNR is unchanged.
-- **The largest losses are on thin structure.** At 2.6M, the worst views are `front/000613.jpg` (−1.58 dB) and `up/000629.jpg` (−1.53 dB), the same building-edge views where the Opacity Grid Sweep saw the largest regularization gains.
-- **Scoring is cheap.** All prunes in a run took 30–67 s in total; a single event took 3–40 s at 2.6–10M Gaussians.
-- **Peak training memory does not drop:** every run peaks at 3.8–3.9 GB allocated, because the peak is reached at 10M, before the first prune. Pruning shrinks the final model, not the training footprint.
-- Training wall time (37–80 min) and render time (8–24 ms per view) vary with no relation to Gaussian count on the shared cloud GPU, so they are not compared here.
+| Final Gaussians | Pruning schedule | PSNR direct | PSNR pruned | Pruned − direct (dB) | SSIM direct → pruned | LPIPS direct → pruned | Pruned − direct, training views (dB) | Peak memory direct → pruned (GB) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000,000 | — (reference) | 26.81 | — | — | 0.8840 | 0.156 | — | 3.82 |
+| 8,100,000 | 15000+25000 @ 0.9 | 26.53 | 26.80 | **+0.27 ± 0.11** (16/20) | 0.8805 → 0.8820 | 0.161 → 0.162 | −0.06 ± 0.06 | 3.18 → 3.94 |
+| 7,290,000 | 10000+20000+30000 @ 0.9 | 26.51 | 26.67 | +0.16 ± 0.09 (15/20) | 0.8767 → 0.8807 | 0.166 → 0.164 | −0.10 ± 0.06 | 2.91 → 3.87 |
+| 6,400,000 | 15000+25000 @ 0.8 | 26.37 | 26.55 | +0.18 ± 0.16 (13/20) | 0.8760 → 0.8784 | 0.169 → 0.168 | +0.02 ± 0.04 | 2.59 → 3.76 |
+| 5,120,000 | 10000+20000+30000 @ 0.8 | 26.42 | 26.57 | +0.15 ± 0.13 (12/20) | 0.8732 → 0.8762 | 0.176 → 0.175 | −0.07 ± 0.06 | 2.16 → 3.76 |
+| 4,096,000 | 15000+25000 @ 0.64 | 26.29 | 26.35 | +0.06 ± 0.14 (10/20) | 0.8703 → 0.8725 | 0.182 → 0.182 | −0.08 ± 0.05 | 1.83 → 3.76 |
+| 2,621,440 | 10000+20000+30000 @ 0.64 | 25.94 | 26.18 | **+0.24 ± 0.13** (13/20) | 0.8632 → 0.8669 | 0.199 → 0.196 | +0.03 ± 0.05 | 1.40 → 3.76 |
+
+The PLY size depends only on the count: 147 MB at 2.6M, 454 MB at 8.1M, and 560 MB at 10M.
+
+- **Pruning helps on unseen views, not on training views.** Individual pairs are within one or two standard errors, but the pruned run leads in PSNR and SSIM in all six pairs on never-trained views. On training views it is ahead in 2 of 6, with a mean of −0.04 dB. Starting from 10M Gaussians and 8M depth points, then keeping the best, gives geometry that holds up better away from the training cameras. It does not fit the training images more closely.
+- **The direct runs also start from fewer depth points** (0.8 × `cap_max`), so part of the gap may come from the initialization rather than from pruning itself. Seeding a direct run from the full 8M depth points would separate the two causes.
+- **LPIPS follows the count, not the method:** pruned and direct LPIPS differ by at most 0.003 at any count.
+- **Pruning does not lower peak training memory.** Peak memory is set by the 10M Gaussians reached before the first prune. Training directly at the target count needs 19–63% less.
+- **Scoring is cheap:** all prunes in a run took 30–67 s in total.
+
+### Pruned runs against the 10M reference
+
+Mean per-view change from the 10M run, ± one standard error, on the 20 never-trained views.
+
+| Schedule | Keep | Final Gaussians | PSNR change (dB) | SSIM change | LPIPS change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 15000+25000 | 0.9 | 8,100,000 | −0.01 ± 0.04 | −0.0021 | +0.006 ± 0.001 |
+| 10000+20000+30000 | 0.9 | 7,290,000 | −0.15 ± 0.04 | −0.0034 | +0.007 ± 0.001 |
+| 15000+25000 | 0.8 | 6,400,000 | −0.26 ± 0.08 | −0.0056 | +0.012 ± 0.002 |
+| 10000+20000+30000 | 0.8 | 5,120,000 | −0.25 ± 0.07 | −0.0078 | +0.018 ± 0.003 |
+| 15000+25000 | 0.64 | 4,096,000 | −0.46 ± 0.13 | −0.0115 | +0.026 ± 0.003 |
+| 10000+20000+30000 | 0.64 | 2,621,440 | −0.64 ± 0.10 | −0.0172 | +0.040 ± 0.005 |
+
+- **Quality follows the final count more than the schedule.** At keep 0.8, three prunes to 5.12M score the same as two prunes to 6.4M (−0.25 against −0.26 dB).
+- **The largest losses are on thin structure.** At 2.6M, the worst views are `front/000613.jpg` (−1.58 dB) and `up/000629.jpg` (−1.53 dB). These are the same building-edge views where the Opacity Grid Sweep saw its largest regularization gains.
 
 ## Next tests
 
-1. **Fixed-budget baselines:** train without pruning at `cap_max` 8,100,000, 5,120,000, 4,096,000 and 2,621,440. Only these show whether pruning a larger model beats MCMC trained directly at the final budget.
-2. Re-evaluate every run at `test_every: 8` with `evaluate_sweep.sh` for 156 views instead of 20.
-3. Try keep fractions between 0.9 and 0.8, and a final prune after `refine_stop_iter` followed by fine-tuning.
+1. **Direct runs seeded from the full depth cloud.** Train at `cap_max` 2,621,440 and 8,100,000 starting from the same 8M points as the pruned runs. This separates the effect of pruning from that of initialization.
+2. **More never-trained views.** Re-evaluating at `test_every: 8` adds only training views. Retraining at `test_every: 8` would hold out 156 views and tighten the error bars on the per-pair differences.
+3. **Other schedules.** Try keep fractions between 0.9 and 0.8, and a final prune after `refine_stop_iter` followed by fine-tuning.
