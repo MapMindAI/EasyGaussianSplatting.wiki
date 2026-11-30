@@ -19,6 +19,14 @@ Scheduled significance pruning during MCMC training ([PR #54](https://github.com
 
 Every prune lands before `refine_stop_iter`, so MCMC keeps relocating the survivors but cannot regrow past the lowered cap.
 
+### Never-trained views
+
+gsplat splits the sorted images itself ([`colmap.py`](https://github.com/MapMindAI/EasyGaussianSplatting/blob/master/third_party/gsplat/examples/datasets/colmap.py)): every `test_every`-th image goes to validation, and the rest are trained on. With `test_every: 64`, images 0, 64, 128, … never enter the training loss. These are the 20 views in each run's `stats/val_step49999_per_image.csv`, the same 20 in every run.
+
+The `test_every: 8` re-render scores the final checkpoint again without retraining. Every multiple of 64 is also a multiple of 8, so its 156 views are the same 20 plus 136 views the model was trained on. The two groups are matched by image name and reported separately. On the re-render, the 10M run scores 26.817 dB on the 20 views, against 26.814 in its original evaluation.
+
+"Never-trained" means only that a view was never part of the photometric loss. The depth stage ignores `test_every`, so these views' depth maps are in `depth_points.ply`, the initial cloud for every run. Like all images, they also took part in the COLMAP poses and SfM points. This applies equally to all runs, so the pruned and unpruned runs remain comparable, and pruning scores come only from training views. The absolute numbers are still somewhat optimistic compared with a truly unseen test set.
+
 ## Results
 
 ![PSNR, SSIM and LPIPS against final Gaussian count, with and without pruning, on the 20 never-trained views](images/wuxi-chongansi-low-with-without-pruning.png)
@@ -70,5 +78,5 @@ Mean per-view change from the 10M run, ± one standard error, on the 20 never-tr
 ## Next tests
 
 1. **Direct runs seeded from the full depth cloud.** Train at `cap_max` 2,621,440 and 8,100,000 starting from the same 8M points as the pruned runs. This separates the effect of pruning from that of initialization.
-2. **More never-trained views.** Re-evaluating at `test_every: 8` adds only training views. Retraining at `test_every: 8` would hold out 156 views and tighten the error bars on the per-pair differences.
+2. **More never-trained views.** Re-evaluating at `test_every: 8` adds only training views. Retraining at `test_every: 8` would hold out 156 views and tighten the error bars on the per-pair differences. Excluding those views from the depth cloud would also need a change to the depth stage.
 3. **Other schedules.** Try keep fractions between 0.9 and 0.8, and a final prune after `refine_stop_iter` followed by fine-tuning.
