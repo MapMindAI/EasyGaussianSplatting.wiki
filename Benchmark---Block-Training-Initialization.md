@@ -38,6 +38,8 @@ The weight difference matters little: on this scene 0.01 and 0.003 are within 0.
 
 The every-8th column covers 1,007 views, 881 of them trained on. It ranks the models in the same order.
 
+![PSNR change from merged master, SSIM and LPIPS of each model](images/block-initialization-merged.png)
+
 The averages hide opposite changes by region. Grouping the held-out views by the block whose main images they are:
 
 | Region | Views | Master merged − coarse (dB) | `034331` − master (dB) | `075805` − master (dB) |
@@ -48,6 +50,8 @@ The averages hide opposite changes by region. Grouping the held-out views by the
 | block_03 | 29 | −1.98 ± 0.31 | +0.91 ± 0.48 | −0.38 ± 0.95 |
 
 Master's merged model loses most to the coarse model in blocks 2 and 3, and that is where the new runs gain; they lose about 0.5 dB in blocks 0 and 1, where master's blocks had the most coarse context.
+
+![Held-out PSNR change from merged master by block region](images/block-initialization-by-region.png)
 
 ## Blocks
 
@@ -74,6 +78,8 @@ On the scene's every-8th views that are also in a block's every-8th set (28–54
 | block_01 | 24.84 → 22.22 (−2.62 ± 0.44) | 25.09 → 22.83 (−2.26 ± 0.47) |
 | block_02 | 22.73 → 22.14 (−0.59 ± 0.25) | 25.03 → 23.93 (−1.09 ± 0.14) |
 | block_03 | 23.35 → 22.54 (−0.81 ± 0.27) | 25.58 → 22.59 (−2.99 ± 0.57) |
+
+![Each block alone against the merged model on the same views](images/block-initialization-merge-loss.png)
 
 ## Findings
 
