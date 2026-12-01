@@ -57,7 +57,7 @@ A depth-free baseline on this scene needs `min_opacity` near gsplat's 0.005 or a
 
 ## Second scene: `wuxi_chongansi_low`
 
-Swept later with `mapping/benchmark/grid_sweep.sh depth_lambda_begin=0.0,0.003,0.03,0.1` and re-evaluated at every 8th image with `evaluate_sweep.sh`.
+Swept later at master [`8e5442b`](https://github.com/MapMindAI/EasyGaussianSplatting/commit/8e5442bfef10acb6869bc90befb7cc8dbe5e7765) with `mapping/benchmark/grid_sweep.sh depth_lambda_begin=0.0,0.003,0.03,0.1` and re-evaluated at every 8th image with `evaluate_sweep.sh`.
 
 | | |
 | --- | --- |
