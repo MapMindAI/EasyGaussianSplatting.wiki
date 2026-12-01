@@ -2,7 +2,7 @@
 
 The depth loss weight was swept on the Wuxi Chongansi drone scene with [`mapping/benchmark/depth_lambda_sweep.sh`](https://github.com/MapMindAI/EasyGaussianSplatting/blob/depth-lambda-sweep/mapping/benchmark/depth_lambda_sweep.sh) from [PR #65](https://github.com/MapMindAI/EasyGaussianSplatting/pull/65). Every run starts from the same depth point cloud; only the depth loss weight differs.
 
-**Result:** weights up to 0.003 match weight 0, and 0.01 is within noise. Larger weights cost PSNR. Starting high and decreasing to 0.01 is worse than holding 0.01 throughout. On this scene the depth loss adds nothing measurable; the depth point cloud initialization is what the depth stage contributes.
+**Result:** weights up to 0.003 match weight 0, and 0.01 is within noise. Larger weights cost PSNR. Starting high and decreasing to 0.01 is worse than holding 0.01 throughout. On this scene the depth loss adds nothing measurable; the depth point cloud initialization is what the depth stage contributes. A second scene, [`wuxi_chongansi_low`](#second-scene-wuxi_chongansi_low), agrees: 0.003 is at most marginally better than 0 on held-out views, and 0.03 and 0.1 cost PSNR.
 
 ## Setup
 
@@ -55,8 +55,36 @@ The `no_depth` run (no depth points and no depth loss) crashed at step 6,600 and
 
 A depth-free baseline on this scene needs `min_opacity` near gsplat's 0.005 or a much lower `cap_max`, which then differs from the depth runs in more than the depth input.
 
+## Second scene: `wuxi_chongansi_low`
+
+Swept later with `mapping/benchmark/grid_sweep.sh depth_lambda_begin=0.0,0.003,0.03,0.1` and re-evaluated at every 8th image with `evaluate_sweep.sh`.
+
+| | |
+| --- | --- |
+| Scene | `wuxi_chongansi_low`: 1,248 cube-face images, 1920 × 1920, `data_factor: 1` |
+| Validation | Held out: every 64th image, 20 views. Every 8th: 156 views, of which 136 were trained on |
+| Strategy | MCMC, `cap_max: 10000000`, `min_opacity: 0.01`, `sh_degree: 0`, pruned to 90% at 15,000 and 25,000 (8.1M Gaussians) |
+| Schedule | 50,000 iterations, `refine_stop_iter: 40000` |
+| Initialization | 44,896 SfM points and 7,955,104 VGGT-Omega depth points |
+| Masks | None (`mask_people` and `mask_sky` off), so gsplat's metrics need no rescoring |
+
+"Change" is the mean per-view PSNR difference from weight 0, with its standard error, and "better views" counts the views where the run beats weight 0.
+
+| Depth weight | PSNR, held out ↑ | Change, held out (dB) | Better views | SSIM ↑ | LPIPS ↓ | PSNR, every 8th ↑ | Change, trained views (dB) | Better views |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 26.590 | — | — | 0.8809 | 0.1632 | **27.425** | — | — |
+| **0.003** | **26.719** | **+0.129 ± 0.050** | **15 / 20** | **0.8815** | **0.1617** | 27.386 | −0.064 ± 0.030 | 60 / 136 |
+| 0.03 | 26.455 | −0.135 ± 0.079 | 5 / 20 | 0.8784 | 0.1663 | 27.128 | −0.320 ± 0.037 | 25 / 136 |
+| 0.1 | 26.057 | −0.533 ± 0.130 | 3 / 20 | 0.8727 | 0.1737 | 26.728 | −0.721 ± 0.048 | 10 / 136 |
+
+SSIM and LPIPS are on the held-out views. Training took 4,538–4,817 s per run.
+
+1. **0.003 helps held-out views slightly and trained views not at all.** +0.13 dB on held-out views is about 2.6 standard errors, but on only 20 views; on the 136 trained views it is −0.06 dB. The depth term trades a little fit to the training images for generalization, if anything.
+2. **0.03 and 0.1 cost PSNR, SSIM and LPIPS** on both sets, as on `wuxi_chongansi_complete`.
+3. **The every-8th average mostly measures fit.** 136 of its 156 views were trained on, and weight 0 scores 27.55 dB on them against 26.59 dB on the held-out ones, so it ranks weight 0 first. Compare weights on held-out views.
+
 ## Next tests
 
 1. Rerun `no_depth` with `min_opacity: 0.005` to measure what the depth point cloud itself is worth on this scene.
-2. Repeat weight 0 and 0.003 with other seeds; the 0.02 dB gap is well inside the noise.
+2. Repeat weight 0 and 0.003 with other seeds: the gap is 0.02 dB on `wuxi_chongansi_complete` and 0.13 dB over only 20 held-out views on `wuxi_chongansi_low`.
 3. Evaluate with the sky masked in gsplat itself, so the reported metrics need no rescoring.
