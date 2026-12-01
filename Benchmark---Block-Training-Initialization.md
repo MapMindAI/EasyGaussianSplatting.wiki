@@ -68,6 +68,29 @@ Scores are PSNR / SSIM / LPIPS. Master and `034331` hold out the same 50–61 sc
 
 `034331`'s block every-8th evaluation was run on `075805`'s block workspaces, whose normalized frame differs (scene scale 2.56 instead of 2.19 for block_00), and scored about 12 dB. It is left out.
 
+### Cameras inside and outside the block region
+
+Each camera is placed in the region of the block owning the SfM point nearest it in XY, the rule the merge uses for Gaussians. A block's training images include cameras outside its region, which look into it from its neighbours: 45–52% of them.
+
+| Block | Cameras | Held-out views | Master | `034331` | Change (dB) | Every-8th views | Master | `075805` | Change (dB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| block_00 | inside | 32 | 23.96 | 23.48 | −0.47 ± 0.22 | 251 | 24.50 | 24.45 | −0.05 ± 0.07 |
+| block_00 | outside | 29 | 22.97 | 21.26 | **−1.72 ± 0.35** | 222 | 23.15 | 23.30 | +0.15 ± 0.07 |
+| block_01 | inside | 24 | 25.11 | 24.50 | −0.61 ± 0.26 | 221 | 25.32 | 25.06 | −0.27 ± 0.06 |
+| block_01 | outside | 32 | 23.87 | 20.76 | **−3.11 ± 0.51** | 223 | 23.61 | 23.90 | +0.28 ± 0.06 |
+| block_02 | inside | 24 | 23.35 | 24.91 | +1.56 ± 0.41 | 206 | 23.53 | 25.60 | **+2.07 ± 0.07** |
+| block_02 | outside | 27 | 21.87 | 19.43 | **−2.45 ± 0.51** | 204 | 22.63 | 24.58 | **+1.95 ± 0.08** |
+| block_03 | inside | 29 | 21.93 | 23.86 | +1.93 ± 0.41 | 181 | 21.94 | 24.76 | **+2.82 ± 0.09** |
+| block_03 | outside | 21 | 22.80 | 22.08 | −0.72 ± 0.42 | 191 | 22.72 | 24.59 | **+1.87 ± 0.09** |
+
+PSNR in dB. `034331`'s every-8th evaluation is invalid and `075805`'s held-out views differ from master's, hence the two view sets.
+
+![Block PSNR change from master for cameras inside and outside the block region](images/block-initialization-inside-outside.png)
+
+* **`034331` fails from outside.** Inside its region it is within 0.6 dB of master in blocks 0–1 and 1.6–1.9 dB better in blocks 2–3; from outside it is 0.7–3.1 dB worse. Its seed is cropped to the region, so whatever an outside camera sees beyond the block is missing.
+* **`075805` does not.** Seeded from the depths of all its images, it is level with master from both sides in blocks 0–1 and about 2 dB better from both sides in blocks 2–3.
+* **Master's blocks 2 and 3 are weak inside their own regions,** 21.9–23.5 dB, below their outside views in block 3. The cause is not known yet; this is also where master's merged model loses most to its coarse model.
+
 ### What the merge loses
 
 On the scene's every-8th views that are also in a block's every-8th set (28–54 per block), the merged model scores below that block alone:
@@ -85,7 +108,7 @@ On the scene's every-8th views that are also in a block's every-8th set (28–54
 
 1. **The merge is the bottleneck.** Every block scores above the merged model on its own views, by 0.6–3.0 dB. `075805`'s +2 dB block gains in blocks 2 and 3 become +1.3 and −0.4 dB on the merged held-out views, and its merged PSNR ends level with master's.
 2. **Per-block depths make the best blocks.** With the same training images and Gaussian count, `075805` matches master's blocks, which have coarse context, in blocks 0 and 1 and beats them by 2 dB in blocks 2 and 3. Its depths come from the block's own images (28–57M points per block, against 7.9M cropped from the scene cloud) and its frame is fitted to the block.
-3. **Cropping the scene depth cloud is not enough.** Without a coarse context, `034331`'s blocks score 0.6–2.0 dB below master's in blocks 0–2, though its merged model is level with master's.
+3. **Cropping the scene depth cloud is not enough.** Without a coarse context, `034331`'s blocks score 0.6–2.0 dB below master's in blocks 0–2, though its merged model is level with master's. The loss is from cameras outside the region (−0.7 to −3.1 dB); inside it, the blocks are level with master's or better.
 4. **`075805` keeps only 47% of its Gaussians at the merge,** against 77–79% for the other runs. Seeded from depths of everything its images see, a block puts more Gaussians outside the region it owns; the ownership crop drops them, likely leaving gaps where a neighbour has few Gaussians.
 5. **The new runs look better.** SSIM rises from 0.819 to 0.832–0.842 and LPIPS falls from 0.265 to 0.205–0.228, with half to a third of master's Gaussians.
 6. **A single 8M-Gaussian model still wins in PSNR** by 1.0–1.3 dB, though its SSIM and LPIPS are worse than the new runs'. Blocks do not yet pay off at this scene's size.
