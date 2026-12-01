@@ -8,6 +8,7 @@ Welcome to the EasyGaussianSplatting wiki!
 - [Benchmark - Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
 - [Benchmark - Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
 - [Benchmark - LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
+- [Benchmark - Block Training Initialization](Benchmark---Block-Training-Initialization)
 
 ## Development
 

@@ -37,7 +37,7 @@ Without context, a block's test views show empty background wherever they look p
 
 Results are under `/mnt/ml-experiment-data/yeliu/gaussian_splatting/wuxi_chongansi_complete/`.
 
-### `block_training_20261130_034331` (in progress)
+### `block_training_20261130_034331`
 
 This run uses `gsplat_train_block.proto.txt`: 50k steps, full-scale images, SH degree 0, depth supervision, and `cap_max` 10M. MCMC significance pruning runs at steps 15k and 25k, keeping 90% each time, so each block ends at 8.1M Gaussians. Peak memory is the trainer's own.
 
@@ -45,13 +45,13 @@ This run uses `gsplat_train_block.proto.txt`: 50k steps, full-scale images, SH d
 | --- | ---: | --- | --- | ---: | ---: |
 | block_00 | 3,840 | 110,601 + 7,889,399 | 22.43 / 0.787 / 0.306 | 4.0 GB | 38 min |
 | block_01 | 3,608 | 96,642 + 7,903,358 | 22.36 / 0.798 / 0.299 | 3.9 GB | 41 min |
-| block_02 | 3,330 | 71,010 + 7,928,990 | training | | |
-| block_03 | 3,019 | | not started | | |
+| block_02 | 3,330 | 71,010 + 7,928,990 | 22.01 / 0.765 / 0.369 | 4.0 GB | 50 min |
+| block_03 | 3,019 | 83,610 + 7,916,390 | 23.12 / 0.795 / 0.326 | 4.3 GB | 93 min |
 
 The depth cloud has 83.7M points, so each block's seed keeps under 10% of them.
 
+The merge keeps 25.0M of the 32.4M block Gaussians (77%). The merged model scores 22.55 / 0.842 / 0.205 on the 126 test views: level with master's merged model in PSNR, better in SSIM and LPIPS, and 1.05 dB below master's coarse model. [Block Training Initialization](Benchmark---Block-Training-Initialization) compares it with master and with blocks seeded from their own depths.
+
 ## Not done yet
 
-* The rest of this run: block_02, block_03, the merge, and its evaluation.
-* Comparison of the merged model against the coarse-model runs and the single-model baseline, on the same 126 test views.
 * Seams at block boundaries: the ownership crop leaves them unstitched until `OverlapStitching` lands.
