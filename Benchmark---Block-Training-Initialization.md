@@ -2,6 +2,10 @@
 
 Three block-training runs on `wuxi_chongansi_complete` with the same [tree partition](Development---Block-Partition) (4 blocks, 3,019–3,840 training images each), compared on the scene's held-out views. They differ in how each block is seeded and in what surrounds it during training.
 
+![Tree partition of wuxi_chongansi_complete: SfM points by owning block, and cameras by the region they stand in](images/block-initialization-partition.png)
+
+*Left: the scene's SfM points coloured by owning block, with every camera position in black. Right: the camera area, each camera coloured by the region it stands in. About half of each block's training images come from cameras in other regions.*
+
 **Result:** no merged model beats master in PSNR: +0.17 ± 0.19 dB and −0.12 ± 0.27 dB, both within noise. Both new runs have clearly better SSIM and LPIPS. All three merged models score 1.0–1.3 dB PSNR below master's own 8M-Gaussian coarse model. Seeding each block from its own depths (`075805`) gives the best blocks, up to +2.3 dB on their own views, but the merge loses 1.1–3.0 dB of it. The merge, not the block training, now limits quality.
 
 ## Runs
