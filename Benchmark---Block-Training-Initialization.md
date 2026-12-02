@@ -19,7 +19,7 @@ Results are under `/mnt/ml-experiment-data/yeliu/gaussian_splatting/wuxi_chongan
 | Block seed, block_00 | 110,601 SfM + 8,756,069 depth | 110,601 SfM + 7,889,399 depth | 138,419 SfM + 7,861,581 of 54.9M depth | As `075805`, from its larger image set |
 | Outside the block | Coarse Gaussians as frozen context (3.9–6.3M) | Nothing | Nothing | Nothing |
 | Frame | Scene's | Scene's | Each block's own workspace and frame | As `075805` |
-| Training images | Partition's `training_images` | The same | The same; no extra image expansion | **Expanded: 5,327 / 4,504 / 3,511 / 3,488** (duplication 2.09, against 1.71) |
+| Training images | Partition's `training_images` | The same | The same; no extra image expansion | Expanded: 5,327 / 4,504 / 3,511 / 3,488 (duplication 2.09, against 1.71) |
 | Block Gaussians | 15M (`cap_max`, no pruning) | 8.1M (`cap_max` 10M, pruned to 90% at 15k and 25k) | 8.1M (as `034331`) | 8.1M (as `034331`) |
 | Depth loss weight | 0.003 | 0.003 | 0.01 (`depth_lambda_begin` unset) | 0.003 |
 | Kept at merge | 47.7M of 60M (79%) | 25.0M of 32.4M (77%) | 15.3M of 32.4M (47%) | 13.8M of 32.4M (42%) |
@@ -31,15 +31,15 @@ The weight difference matters little: on this scene 0.01 and 0.003 are within 0.
 
 ## Merged models
 
-"Change" is the mean per-view PSNR difference from master's merged model, with its standard error; "better views" counts the views where the run beats it.
+"Change" is the mean per-view PSNR difference from master's merged model, with its standard error; "better views" counts the views where the run beats it. Bold marks the best merged model in each column; the coarse model is a reference.
 
 | Model | Gaussians | PSNR, held out ↑ | Change (dB) | Better views | SSIM ↑ | LPIPS ↓ | PSNR, every 8th ↑ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Coarse (master) | 8.0M | **23.601** | +1.215 ± 0.183 | 88 / 126 | 0.8181 | 0.2638 | **23.791** |
+| Coarse (master) | 8.0M | 23.601 | +1.215 ± 0.183 | 88 / 126 | 0.8181 | 0.2638 | 23.791 |
 | Merged, master | 47.7M | 22.385 | — | — | 0.8190 | 0.2653 | 22.571 |
 | Merged, `034331` | 25.0M | 22.551 | +0.166 ± 0.194 | 56 / 126 | **0.8424** | **0.2054** | 22.662 |
 | Merged, `075805` | 15.3M | 22.262 | −0.123 ± 0.265 | 62 / 126 | 0.8318 | 0.2277 | 22.509 |
-| Merged, `010726` | 13.8M | 22.770 | +0.385 ± 0.244 | 74 / 126 | 0.8310 | 0.2309 | 23.019 |
+| Merged, `010726` | 13.8M | **22.770** | **+0.385 ± 0.244** | **74 / 126** | 0.8310 | 0.2309 | **23.019** |
 
 The every-8th column covers 1,007 views, 881 of them trained on. It ranks the models in the same order. On it, `010726` is +0.45 ± 0.08 dB over master (586 / 1,007 views better), +0.51 ± 0.05 dB over `075805` (653 / 1,007) and −0.77 ± 0.09 dB below the coarse model.
 
@@ -98,14 +98,16 @@ PSNR in dB. `034331`'s every-8th evaluation is invalid and `075805`'s held-out v
 
 ### What the merge loses
 
-On the scene's every-8th views that are also in a block's every-8th set (28–54 per block), the merged model scores below that block alone:
+On the scene's every-8th views that are also in a block's every-8th set (28–69 per block), the merged model scores below that block alone:
 
-| Block | Master: block → merged (dB) | `075805`: block → merged (dB) |
-| --- | ---: | ---: |
-| block_00 | 23.53 → 22.80 (−0.73 ± 0.22) | 24.09 → 22.77 (−1.32 ± 0.21) |
-| block_01 | 24.84 → 22.22 (−2.62 ± 0.44) | 25.09 → 22.83 (−2.26 ± 0.47) |
-| block_02 | 22.73 → 22.14 (−0.59 ± 0.25) | 25.03 → 23.93 (−1.09 ± 0.14) |
-| block_03 | 23.35 → 22.54 (−0.81 ± 0.27) | 25.58 → 22.59 (−2.99 ± 0.57) |
+| Block | Master: block → merged (dB) | `075805`: block → merged (dB) | `010726`: block → merged (dB) |
+| --- | ---: | ---: | ---: |
+| block_00 | 23.53 → 22.80 (−0.73 ± 0.22) | 24.09 → 22.77 (−1.32 ± 0.21) | 23.72 → 22.40 (−1.31 ± 0.30) |
+| block_01 | 24.84 → 22.22 (−2.62 ± 0.44) | 25.09 → 22.83 (−2.26 ± 0.47) | 23.83 → 22.73 (−1.10 ± 0.29) |
+| block_02 | 22.73 → 22.14 (−0.59 ± 0.25) | 25.03 → 23.93 (−1.09 ± 0.14) | 25.22 → 23.62 (−1.60 ± 0.25) |
+| block_03 | 23.35 → 22.54 (−0.81 ± 0.27) | 25.58 → 22.59 (−2.99 ± 0.57) | 24.59 → 22.53 (−2.07 ± 0.41) |
+
+Each run's view set differs, since each block workspace picks its own every-8th images.
 
 ![Each block alone against the merged model on the same views](images/block-initialization-merge-loss.png)
 
@@ -113,14 +115,14 @@ On the scene's every-8th views that are also in a block's every-8th set (28–54
 
 `010726` assigns each block every image whose view its expanded points cover enough of ([partition](Development---Block-Partition)), the assignment `075805` turned off. Its blocks train on 2–39% more images with the same 8.1M Gaussians.
 
-| Block | Training images, `075805` → `010726` | `010726`, own split | Every-8th views in both | `075805` → `010726`, every 8th (dB) | Block → merged, `010726` (dB) |
-| --- | --- | --- | ---: | ---: | ---: |
-| block_00 | 3,840 → 5,327 | 23.21 / 0.819 / 0.238 | 81 | 25.42 → 24.82 (−0.60 ± 0.10) | 23.72 → 22.40 (−1.31 ± 0.30) |
-| block_01 | 3,608 → 4,504 | 23.97 / 0.836 / 0.209 | 121 | 23.44 → 23.24 (−0.20 ± 0.07) | 23.83 → 22.73 (−1.10 ± 0.29) |
-| block_02 | 3,330 → 3,511 | 24.57 / 0.831 / 0.234 | 48 | 23.40 → 23.29 (−0.11 ± 0.12) | 25.22 → 23.62 (−1.60 ± 0.25) |
-| block_03 | 3,019 → 3,488 | 24.00 / 0.838 / 0.226 | 87 | 25.73 → 25.53 (−0.20 ± 0.10) | 24.59 → 22.53 (−2.07 ± 0.41) |
+| Block | Training images, `075805` → `010726` | `010726`, own split | Every-8th views in both | `075805` → `010726`, every 8th (dB) |
+| --- | --- | --- | ---: | ---: |
+| block_00 | 3,840 → 5,327 | 23.21 / 0.819 / 0.238 | 81 | 25.42 → 24.82 (−0.60 ± 0.10) |
+| block_01 | 3,608 → 4,504 | 23.97 / 0.836 / 0.209 | 121 | 23.44 → 23.24 (−0.20 ± 0.07) |
+| block_02 | 3,330 → 3,511 | 24.57 / 0.831 / 0.234 | 48 | 23.40 → 23.29 (−0.11 ± 0.12) |
+| block_03 | 3,019 → 3,488 | 24.00 / 0.838 / 0.226 | 87 | 25.73 → 25.53 (−0.20 ± 0.10) |
 
-Own-split scores are PSNR / SSIM / LPIPS on each block's every-64th image (54–82 views), a different set from `075805`'s. The every-8th columns use the views both runs' block workspaces evaluate (48–121; the expanded workspaces re-index the images). The block → merged column uses `010726`'s block every-8th views that are also in the scene's every-8th set (45–69).
+Own-split scores are PSNR / SSIM / LPIPS on each block's every-64th image (54–82 views), a different set from `075805`'s. The every-8th columns use the views both runs' block workspaces evaluate (48–121; the expanded workspaces re-index the images). [What the merge loses](#what-the-merge-loses) has its block → merged scores.
 
 * **Each block alone gets slightly worse,** by 0.1–0.6 dB on the same views, most in block_00, which gained the most images (+39%). The same Gaussians spread over more of the scene.
 * **The merged model gets better anyway,** by about 0.5 dB in every region. Images that look into a block from outside its region now train it, so the Gaussians it owns fit the views its neighbours see. The merge still loses 1.1–2.1 dB against each block alone.
