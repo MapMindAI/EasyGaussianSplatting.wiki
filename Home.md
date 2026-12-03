@@ -23,7 +23,7 @@ Training-parameter sweeps; each page leads with its result.
 | [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep) | MCMC opacity settings; `opacity_reg_weight` matters most. |
 | [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep) | Depth loss weight; up to 0.01 is within noise of none. |
 | [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep) | PhysGaussian's anisotropy penalty; every weight costs PSNR. |
-| [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning) | Pruning during MCMC; at the same final count it generalizes better. |
+| [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning) | Pruning during MCMC; at the same final count it generalizes better. Keeping `cap_max` gains nothing. |
 | [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti) | Local pruning and recovery pilot. |
 
 ## Development
