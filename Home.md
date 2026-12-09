@@ -39,3 +39,4 @@ Training-parameter sweeps; each page leads with its result.
 | [Paper Directions and Local GPU Experiments](Research---Paper-Directions-and-Local-GPU-Experiments) | Research proposals and an experiment plan. |
 | [World Labs Atlas Splat Analysis](Research---World-Labs-Atlas-Splat-Analysis) | What Atlas's 2-photo office splat is, and is not. |
 | [View Synthesis on the Atlas Scene](Research---LVSM-View-Synthesis-on-the-Atlas-Scene) | LVSM, SEVA, Difix and GEN3C filling gaps between Atlas views. |
+| [Difix Sequential Video Refinement](Research---Difix-Sequential-Video-Refinement) | Difix on a rendered video with the previous enhanced frame or an optical-flow keyframe as reference; invented detail builds up. |
