@@ -25,6 +25,12 @@ Inputs describe the in-between tests. SEVA and LVSM need no depth or splat; Difi
 - **The splat file needed its own reader.** No PyPI reader opened the `.spz`. Re-rendering the 14 views through the custom decoder gives 19.8 dB full-frame and matches visually.
 - **Camera convention**: `rub` camera-to-world rotation (x right, y up, z back) and `xyzw` quaternions. Reprojection between views 12 and 13 using depth gives a mean absolute RGB error of 14.9 under this convention and 68–87 under every alternative.
 
+## Image quality at a glance
+
+![PSNR comparison of Atlas splat, Difix, LVSM, SEVA and GEN3C, grouped by evaluation](images/atlas-image-quality-comparison.png)
+
+*Higher PSNR means closer agreement with the reference, not necessarily sharper images. Panels use different inputs, references and crops; the splat is scored on fitted views, while GEN3C's two-photo test is harder than leave-one-out. See [Quality](#quality) and [Difix](#difix-on-the-splat-renders) for the scores and limitations.*
+
 ## Baselines between views
 
 The 14 views are a set of separate shots, not a video sweep. Half the pairs are pure rotations, and views 5 and 6 share a pose.
