@@ -8,13 +8,15 @@ The scene is the World Labs Atlas export analysed in [World Labs Atlas Splat Ana
 
 Every method got the same 52 poses: 4 views between each pair of consecutive frames, with translation interpolated linearly, rotation slerped, and intrinsics interpolated linearly.
 
-| Method | Role | Output | Settings |
-| --- | --- | --- | --- |
-| Atlas splat, gsplat 1.6.0 | Renderer | 960 × 720 | `01-splats-1.spz`, 2,000,000 Gaussians; `classic` rasterization, near plane 0.05 |
-| SEVA v1.1 (`stabilityai/stable-virtual-camera`) | Generative synthesizer | 576 × 576 crop | Command-line defaults: 50 steps, guidance 2.0, 21-frame padded trajectory, camera scale 2.0 |
-| LVSM decoder-only (`coast01/LVSM`) | Regression synthesizer | 256 × 256 crop | Two bracketing views per gap, bf16 |
-| Difix (`nvidia/difix_ref`) | Post-processor on the splat renders | 960 × 720 | SD-Turbo based, one step, timestep 199; the nearer bracketing view as reference |
-| GEN3C (`nvidia/GEN3C-Cosmos-7B`) | Generative synthesizer guided by a 3D cache | 1280 × 704 crop | Multiview inference, 121 frames per run, 35 steps, guidance 1, seed 0, text prompt off; the bracketing views and their depths as key frames |
+| Method | Role | Required inputs | Output | Settings |
+| --- | --- | --- | --- | --- |
+| Atlas splat, gsplat 1.6.0 | Renderer | Exported `01-splats-1.spz`; target camera poses and intrinsics | 960 × 720 | 2,000,000 Gaussians; `classic` rasterization, near plane 0.05 |
+| SEVA v1.1 (`stabilityai/stable-virtual-camera`) | Generative synthesizer | Two bracketing RGB views per gap; input and target camera poses and intrinsics | 576 × 576 crop | Command-line defaults: 50 steps, guidance 2.0, 21-frame padded trajectory, camera scale 2.0 |
+| LVSM decoder-only (`coast01/LVSM`) | Regression synthesizer | Two bracketing RGB views per gap; input and target camera poses and intrinsics | 256 × 256 crop | bf16 |
+| Difix (`nvidia/difix_ref`) | Post-processor on the splat renders | Splat RGB render at the target pose; nearer bracketing RGB view as reference; artifact-removal text prompt | 960 × 720 | SD-Turbo based, one step, timestep 199 |
+| GEN3C (`nvidia/GEN3C-Cosmos-7B`) | Generative synthesizer guided by a 3D cache | Two bracketing RGB views and their depth maps; input and target camera poses and intrinsics, with depth and translation at the same scale | 1280 × 704 crop | Multiview inference, 121 frames per run, 35 steps, guidance 1, seed 0, text prompt off |
+
+Inputs describe the in-between tests. SEVA and LVSM need no depth or splat; Difix takes images rather than camera parameters. See the input interfaces for [SEVA](https://github.com/Stability-AI/stable-virtual-camera/blob/main/docs/CLI_USAGE.md#format-of-data_path), [LVSM](https://github.com/Haian-Jin/LVSM/blob/main/process_data.py), [Difix](https://github.com/nv-tlabs/Difix3D#quickstart-diffusers) and [GEN3C](https://github.com/nv-tlabs/GEN3C#example-3-video-generation-from-multiview-images).
 
 - **SEVA and LVSM crop the 4:3 frame to a square**, so they cover only the central 51° × 51°. GEN3C crops it to 16:9, dropping the top and bottom 13%. The splat and Difix cover the full frame.
 - **GEN3C samples the 52 poses from one 121-frame run per pair**, at frames 24, 48, 72 and 96.
