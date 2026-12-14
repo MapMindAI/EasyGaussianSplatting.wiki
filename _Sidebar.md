@@ -7,18 +7,18 @@
   - [Block Training from a Coarse Model](Development---Block-Training-from-a-Coarse-Model)
   - [Independent Block Training](Development---Independent-Block-Training)
 - Benchmark
-  - [Block Training Initialization](Benchmark---Block-Training-Initialization)
+  - 2026-12-02 · [Block Training Initialization](Benchmark---Block-Training-Initialization)
 
 **Benchmark**
 
-- [Parameter Sweep](Benchmark---Parameter-Sweep)
-- [Wuxi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
-- [Wuxi Chongansi Complete Grid Sweep](Benchmark---Wuxi-Chongansi-Complete-Grid-Sweep)
-- [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
-- [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep)
-- [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
-- [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning)
-- [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
+- 2026-12-14 · [Wuxi Chongansi Complete Grid Sweep](Benchmark---Wuxi-Chongansi-Complete-Grid-Sweep)
+- 2026-12-03 · [MCMC Significance Pruning](Benchmark---MCMC-Significance-Pruning)
+- 2026-12-01 · [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep)
+- 2026-11-29 · [LightGaussian on GTX 1650 Ti](Benchmark---LightGaussian-on-GTX-1650-Ti)
+- 2026-11-27 · [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
+- 2026-11-25 · [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)
+- 2026-11-02 · [Wuxi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
+- 2026-10-30 · [Parameter Sweep](Benchmark---Parameter-Sweep)
 
 **Development**
 
