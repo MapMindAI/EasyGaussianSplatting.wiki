@@ -13,6 +13,7 @@
 
 - [Parameter Sweep](Benchmark---Parameter-Sweep)
 - [Wuxi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene)
+- [Wuxi Chongansi Complete Grid Sweep](Benchmark---Wuxi-Chongansi-Complete-Grid-Sweep)
 - [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep)
 - [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep)
 - [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep)

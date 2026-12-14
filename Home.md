@@ -20,6 +20,7 @@ Training-parameter sweeps; each page leads with its result.
 | --- | --- |
 | [Parameter Sweep](Benchmark---Parameter-Sweep) | 13 early configurations on one scene (PR #21). |
 | [Wuxi Chongansi Drone Scene](Benchmark---Wixi-Chongansi-Drone-Scene) | Drone-scene training report and the gsplat overflow investigation. |
+| [Wuxi Chongansi Complete Grid Sweep](Benchmark---Wuxi-Chongansi-Complete-Grid-Sweep) | Learning rates, SH degree and `cap_max` on the full drone scene; `means_lr 0.0001`, `opacities_lr 0.002` beat the large config. |
 | [Opacity Grid Sweep](Benchmark---Opacity-Grid-Sweep) | MCMC opacity settings; `opacity_reg_weight` matters most. |
 | [Depth Weight Sweep](Benchmark---Depth-Weight-Sweep) | Depth loss weight; up to 0.01 is within noise of none. |
 | [Anisotropy Weight Sweep](Benchmark---Anisotropy-Weight-Sweep) | PhysGaussian's anisotropy penalty; every weight costs PSNR. |
