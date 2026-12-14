@@ -4,12 +4,46 @@ Two grids trained on the full `wuxi_chongansi_complete` drone scene with [`mappi
 
 **Result:** the large config's learning rates are not the best. `means_lr: 0.0001`, `scales_lr: 0.005`, `opacities_lr: 0.002` gives **24.21 dB PSNR, SSIM 0.844, LPIPS 0.213**, against 23.81 / 0.831 / 0.241 for the large config (+0.39 dB, at least as good on 763 of 874 views), at the same size and cost. Its LPIPS is the best of every run, including sh 2 at 50M, which leads PSNR (24.33 dB) but needs a 7.6 GB PLY and 40 GB of GPU memory. Use `means_lr: 0.0001` and `opacities_lr: 0.002` in the large config. The best cell sits at a corner of the grid, so the next sweep should go further (see [Next tests](#next-tests)).
 
+## Map and views
+
+| | |
+| --- | --- |
+| Capture | 7 DJI panorama videos on 2026-10-26, 670 s in all, sampled at 2 fps: 1,342 panoramas, 2.9 km of flight |
+| Cameras | One rig of 6 cube faces (front, back, left, right, up, down), 1920 × 1920 pinhole each |
+| Registration | All 8,052 images registered; 2.74M observations, 340 per image on average |
+| SfM points | 260,386; track length 10.5 on average (median 6); reprojection error 1.04 px |
+| Extent | Cameras span 286 × 302 m horizontally and 80 m in height; SfM points cover about 600 × 620 m |
+| World frame | `local_to_world.json`: UTM 51N, scale 1, aligned on 1,342 GPS fixes with 3.3 m horizontal RMS |
+| Depth points | 72,144,325 in `depth_points.ply` |
+
+![Top view of the seven camera paths over the SfM points, coloured by flight height](images/wuxi-chongansi-complete-views.png)
+
+*Each line is one video's front-camera path; the dot marks its start. Heights are the DJI `rel_alt` above take-off.*
+
+The high orbits (0017, 0019) and mid loops (0007, 0008) circle the square compound at the centre. The low flights stay south of it (0013, 0016) or circle a spot 100 m east (0024).
+
+| Video | Height (m) | Panoramas | Images | Trained | Held out | Excluded | Test-every-8 views |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0007 | 20–36 | 219 | 1,314 | 1,230 | 22 | 62 | 158 |
+| 0008 | 40 | 298 | 1,788 | 1,601 | 25 | 162 | 202 |
+| 0013 | 12–20 | 94 | 564 | 501 | 7 | 56 | 63 |
+| 0016 | 8–18 | 114 | 684 | 646 | 12 | 26 | 83 |
+| 0017 | 86–89 | 184 | 1,104 | 850 | 15 | 239 | 109 |
+| 0019 | 75–77 | 191 | 1,146 | 905 | 15 | 226 | 115 |
+| 0024 | 6–13 | 242 | 1,452 | 1,134 | 12 | 306 | 144 |
+| **All** | | **1,342** | **8,052** | **6,867** | **108** | **1,077** | **874** |
+
+*Held out: the `test_every: 64` validation images training never saw. Test-every-8 views: the 874 views every metric on this page is scored on.*
+
+- **The 874 scored views follow the capture:** low, mid and high flights give 33%, 41% and 26% of them, against 34%, 39% and 28% of the images.
+- **Most exclusions are sky:** 592 of the 1,077 excluded images are `up` faces, 97 for each other face. The high orbits and 0024 lose the most, about 20% of their images each.
+
 ## Setup
 
 | | |
 | --- | --- |
-| Scene | `wuxi_chongansi_complete`: 7 DJI videos, 1,342 frames × 6 cube faces = 7,926 images, 1920 × 1920, `data_factor: 1` |
-| Training split | 6,867 images; the 1,059 in `excluded_images.txt` (sparse coverage and repeated views) are left out |
+| Scene | `wuxi_chongansi_complete`: 7 DJI videos, 1,342 frames × 6 cube faces = 8,052 images, 1920 × 1920, `data_factor: 1` (see [Map and views](#map-and-views)) |
+| Training split | `test_every: 64` puts 126 images in validation and 7,926 in training; the 1,077 in `excluded_images.txt` (sparse coverage and repeated views) leave 6,867 trained and 108 held out |
 | Initialization | 260,386 SfM points plus depth points, together 0.8 × `cap_max` (23,739,614 of 72,144,325 depth points at 30M) |
 | Strategy | MCMC, `opacity_reg_weight: 0.01`, `scale_reg_weight: 0.01`, `min_opacity: 0.005`, no significance pruning (`mcmc_prune_every: 0`) |
 | Schedule | 80,000 iterations, `refine_stop_iter: 70000`, `ssim_lambda: 0.5`, `run_depth: true`, `depth_lambda_begin: 0.003`, `pose_opt: false` |
