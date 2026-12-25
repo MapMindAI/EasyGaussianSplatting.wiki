@@ -31,6 +31,7 @@ Training-parameter sweeps; each page leads with its result.
 
 | Page | What it covers |
 | --- | --- |
+| 2026-12-25 · [FlexGlue Matching](Development---FlexGlue-Matching) | FlexGlue against LightGlue: same maps on ordinary captures, but it links ground-level and aerial videos (PRs #104, #105). |
 | [MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization) | Splitting gsplat's opacity and scale regularizers (PR #55). |
 
 ## Research

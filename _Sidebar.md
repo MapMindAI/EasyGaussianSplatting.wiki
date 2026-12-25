@@ -22,6 +22,7 @@
 
 **Development**
 
+- 2026-12-25 · [FlexGlue Matching](Development---FlexGlue-Matching)
 - 2026-12-21 · [Close-Range Detail in MCMC: Three Approaches Compared](Development---MCMC-Close-Range-Detail)
 - [MCMC Opacity and Scale Regularization](Development---MCMC-Opacity-and-Scale-Regularization)
 
